@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -122,7 +122,9 @@ const STEPS = [
 export function Parcours() {
   const wrap = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // useLayoutEffect : GSAP retire son pin-spacer AVANT que React ne démonte la section
+  // (sinon « removeChild: the node to be removed is not a child of this node »).
+  useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
     mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
@@ -136,9 +138,10 @@ export function Parcours() {
     return () => mm.revert();
   }, []);
   return (
-    <section id="parcours" ref={wrap} className="dark-zone relative overflow-hidden bg-ink-900 text-white" aria-labelledby="parcours-titre">
+    <section id="parcours" className="dark-zone relative overflow-hidden bg-ink-900 text-white" aria-labelledby="parcours-titre">
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(70%_60%_at_20%_0%,rgba(35,71,224,.35),transparent_70%)]" />
-      <div className="relative flex min-h-[100svh] flex-col justify-center py-24">
+      {/* GSAP épingle ce div (enveloppé dans un pin-spacer), jamais la <section> gérée par React */}
+      <div ref={wrap} className="relative flex min-h-[100svh] flex-col justify-center py-24">
         <div className="mx-auto w-full max-w-[1320px] px-5 md:px-8">
           <h2 id="parcours-titre" className="max-w-3xl font-display text-[clamp(2.3rem,5vw,4.2rem)] font-semibold leading-[0.98]">Du dépôt au classement, sans angle mort.</h2>
           <p className="mt-5 max-w-xl text-mist">Cinq étapes, toujours dans le même ordre. Vous suivez la vôtre depuis votre espace.</p>

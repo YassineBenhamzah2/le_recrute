@@ -166,12 +166,13 @@ export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObje
     io.observe(el);
 
     let raf = 0;
-    const clock = new THREE.Clock();
+    const timer = new THREE.Timer();
     let p = uniforms.uProgress.value;
-    const loop = () => {
+    const loop = (now?: number) => {
       raf = requestAnimationFrame(loop);
+      timer.update(now);
       if (!visible) return;
-      const t = clock.getElapsedTime();
+      const t = timer.getElapsed();
       uniforms.uTime.value = reduced ? 0 : t;
       const target = reduced ? 1 : progressRef.current ?? 0;
       p += (target - p) * 0.08;
