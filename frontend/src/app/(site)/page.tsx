@@ -1,7 +1,8 @@
 'use client';
 import { SiteHeader } from '@/components/site/SiteHeader';
 import { Hero } from '@/components/site/Hero';
-import { Faq, ForInstitutions, LastCall, OpenNow, Orgs, Parcours } from '@/components/site/Sections';
+import { Faq, ForInstitutions, LastCall, OpenNow, Orgs } from '@/components/site/Sections';
+import { Cinema } from '@/components/site/Cinema';
 import { Simulator } from '@/components/site/Simulator';
 import { usePublicData } from '@/lib/public';
 
@@ -22,7 +23,7 @@ export default function Home() {
           <Simulator offres={all} />
         </div>
       </section>
-      <Parcours />
+      <Cinema />
       <ForInstitutions />
       <Faq />
       <LastCall next={next} />

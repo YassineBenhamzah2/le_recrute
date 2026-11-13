@@ -49,7 +49,7 @@ export function OpenNow({ offres, loading }: { offres: Offre[]; loading: boolean
 
 /* ------------------------------------------------------------------ Parcours horizontal */
 const card = 'rounded-2xl bg-white p-5 text-ink-900 shadow-[0_30px_60px_-30px_rgba(3,6,26,.6)]';
-const STEPS = [
+export const STEPS = [
   {
     t: 'Vous déposez',
     d: 'Profil, diplômes et notes, expériences, pièces justificatives. Un seul dépôt par concours, verrouillé à l’envoi.',
