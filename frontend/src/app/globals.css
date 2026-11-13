@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/instrument-serif/400-italic.css';
+
+@theme {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: 'Bricolage Grotesque Variable', var(--font-geist-sans), sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+
+  /* Bleu roi : la couleur de la marque */
+  --color-royal-50: #eef1ff;
+  --color-royal-100: #dfe5ff;
+  --color-royal-200: #c3cdff;
+  --color-royal-300: #9cabff;
+  --color-royal-400: #6f83fb;
+  --color-royal-500: #3d5bf5;
+  --color-royal-600: #2347e0;
+  --color-royal-700: #1c37b8;
+  --color-royal-800: #1a2f8f;
+  --color-royal-900: #172a6e;
+
+  /* Nuit : le fond cinématique */
+  --color-ink-950: #03061a;
+  --color-ink-900: #060b24;
+  --color-ink-800: #0b1336;
+  --color-ink-700: #141e4a;
+  --color-ink-600: #222d62;
+
+  /* Papier : les surfaces de lecture */
+  --color-paper: #f5f6fa;
+  --color-paper-2: #eceff6;
+  --color-line: #dfe3ee;
+  --color-mute: #535d80; /* 6.1:1 sur paper */
+  --color-mist: #a9b4e0; /* texte secondaire sur nuit, 8.6:1 */
+
+  --color-signal: #ffb020; /* urgence : clôture proche */
+  --color-ok: #0f8a5a;
+  --color-bad: #c9303a;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --animate-marquee: marquee 40s linear infinite;
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+}
+
+:root {
+  color-scheme: light;
+  --sel: color-mix(in oklab, var(--color-royal-500) 28%, transparent);
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--color-royal-300) transparent;
+}
+body {
+  background: var(--color-paper);
+  color: var(--color-ink-900);
+  caret-color: var(--color-royal-600);
+  font-feature-settings: 'ss01', 'cv11';
+}
+::selection { background: var(--sel); color: inherit; }
+.dark-zone ::selection { background: color-mix(in oklab, var(--color-royal-400) 45%, transparent); color: #fff; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-royal-200); border-radius: 99px; border: 3px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--color-royal-400); }
+
+:focus-visible { outline: 2px solid var(--color-royal-500); outline-offset: 3px; border-radius: 6px; }
+.dark-zone :focus-visible { outline-color: var(--color-royal-300); }
+
+a { text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+.tnum { font-variant-numeric: tabular-nums; }
+
+.font-display { font-family: var(--font-display); font-variation-settings: 'wdth' 100; letter-spacing: -0.035em; }
+
+/* Grain photographique pour les zones de nuit */
+.grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+/* Champs : un seul style partout */
+.field {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: #fff;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.95rem;
+  color: var(--color-ink-900);
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+.field::placeholder { color: #6b7493; }
+.field:hover { border-color: var(--color-royal-200); }
+.field:focus { outline: none; border-color: var(--color-royal-500); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-royal-500) 16%, transparent); }
+.field[aria-invalid='true'] { border-color: var(--color-bad); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-bad) 12%, transparent); }
+.field:disabled { background: var(--color-paper-2); color: var(--color-mute); cursor: not-allowed; }
+select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23535d80' stroke-width='1.6'%3E%3Cpath d='M1 1.5 6 6.5l5-5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.9rem center; padding-right: 2.4rem; }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; }
+}
+
+.range::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--color-royal-400) var(--p), rgba(255,255,255,.14) var(--p)); }
+.range::-moz-range-track { background: linear-gradient(90deg, var(--color-royal-400) var(--p), rgba(255,255,255,.14) var(--p)); }

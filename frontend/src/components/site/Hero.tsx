@@ -1,0 +1,116 @@
+'use client';
+import { useEffect, useRef } from 'react';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { motion } from 'motion/react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
+import { Button, Countdown } from '@/components/ui';
+import { useReducedMotion } from '@/lib/hooks';
+import type { Offre } from '@/lib/types';
+
+const HeroScene = dynamic(() => import('./HeroScene').then((m) => m.HeroScene), { ssr: false });
+
+const ease = [0.23, 1, 0.32, 1] as const;
+// fenêtre [a,b] de visibilité d'une phase, avec fondu de largeur f
+const win = (p: number, a: number, b: number, f = 0.06) =>
+  Math.max(0, Math.min(1, (p - a) / f, (b - p) / f));
+
+export function Hero({ next, openCount }: { next?: Offre; openCount: number | null }) {
+  const section = useRef<HTMLElement>(null);
+  const progress = useRef(0);
+  const phases = useRef<(HTMLDivElement | null)[]>([]);
+  const reduced = useReducedMotion();
+
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const el = section.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const total = el.offsetHeight - window.innerHeight;
+      const p = reduced ? 0 : Math.min(1, Math.max(0, -r.top / total));
+      progress.current = p;
+      const vis = [win(p, -1, 0.2, 0.08), win(p, 0.3, 0.52), win(p, 0.56, 0.76), win(p, 0.86, 2, 0.08)];
+      phases.current.forEach((ph, i) => {
+        if (!ph) return;
+        const v = vis[i];
+        ph.style.opacity = String(v);
+        ph.style.transform = `translate3d(0, ${(1 - v) * (i === 0 ? -18 : 22)}px, 0)`;
+        ph.style.filter = v < 1 ? `blur(${(1 - v) * 8}px)` : 'none';
+        ph.style.pointerEvents = v > 0.6 ? 'auto' : 'none';
+        ph.setAttribute('aria-hidden', v < 0.5 ? 'true' : 'false');
+      });
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+
+  return (
+    <section ref={section} className={reduced ? 'relative' : 'relative h-[340vh]'} aria-label="Présentation">
+      <div className="dark-zone grain sticky top-0 h-[100svh] overflow-hidden bg-ink-950 text-white">
+        {/* lumière d'horizon : la courbe bleu roi */}
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_70%_at_70%_120%,#2347e0_0%,#1a2f8f_28%,rgba(6,11,36,0)_62%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[38%] bg-[radial-gradient(60%_100%_at_50%_100%,rgba(111,131,251,.28),transparent_70%)]" />
+        <HeroScene progressRef={progress} reduced={reduced} />
+        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.2)_0%,rgba(3,6,26,.72)_55%,rgba(3,6,26,.4)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.85)_0%,rgba(3,6,26,.35)_42%,transparent_70%)]" />
+
+        <div className="relative mx-auto flex h-full max-w-[1320px] flex-col px-5 pb-8 pt-[110px] md:px-8">
+          {/* Phase 0 : la promesse */}
+          <div ref={(e) => { phases.current[0] = e; }} className="absolute inset-x-5 top-[18vh] max-w-[46rem] md:inset-x-8 md:top-[22vh]">
+            <motion.h1 initial={{ opacity: 0, y: 28, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 1.1, ease, delay: 0.15 }}
+              className="font-display text-[clamp(2.9rem,7.4vw,6rem)] font-semibold leading-[0.95]">
+              Le recrutement public, <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>au mérite.</span>
+            </motion.h1>
+            <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.45 }}
+              className="mt-7 max-w-[34rem] text-[1.08rem] leading-relaxed text-mist md:text-lg">
+              Les institutions publient leurs concours. Chaque dossier reçoit son score au barème officiel dès le dépôt, puis passe deux contrôles de la commission. Personne ne contourne la file.
+            </motion.p>
+            <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.6 }} className="mt-9 flex flex-wrap gap-3">
+              <Button href="/concours" variant="light" size="lg">
+                Voir les concours ouverts{openCount !== null && <span className="rounded-full bg-royal-600 px-2 py-0.5 text-xs text-white tnum">{openCount}</span>}
+              </Button>
+              <Button href="/simulateur" variant="ghost" size="lg" className="text-white ring-1 ring-white/20 hover:bg-white/10">Calculer mon score</Button>
+            </motion.div>
+          </div>
+
+          {/* Phases 1 à 3 : le récit du classement */}
+          <div ref={(e) => { phases.current[1] = e; }} className="absolute inset-x-5 top-[30vh] opacity-0 md:inset-x-8 md:top-[36vh]">
+            <p className="font-display text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-none">Des milliers de dossiers.</p>
+            <p className="mt-4 max-w-md text-mist">Chaque point est une candidature déposée, horodatée et numérotée.</p>
+          </div>
+          <div ref={(e) => { phases.current[2] = e; }} className="absolute inset-x-5 top-[30vh] opacity-0 md:inset-x-8 md:top-[36vh]">
+            <p className="font-display text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-none">Un seul barème.</p>
+            <p className="mt-4 max-w-md text-mist">Âge, moyenne, mention, expérience, diplôme : les mêmes règles, appliquées à tous, publiées avant l'ouverture.</p>
+          </div>
+          <div ref={(e) => { phases.current[3] = e; }} className="absolute inset-x-5 bottom-[16vh] max-w-xl opacity-0 md:inset-x-8 md:bottom-[20vh]">
+            <p className="font-display text-[clamp(2.2rem,5.4vw,4.4rem)] font-semibold leading-[0.98]">
+              Et un classement que <span className="text-signal">chacun peut vérifier.</span>
+            </p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Button href="/concours" variant="light" size="lg">Postuler maintenant <ArrowRight className="size-4" /></Button>
+            </div>
+          </div>
+
+          {/* bandeau bas : la prochaine clôture, en direct */}
+          <div className="mt-auto flex items-end justify-between gap-6">
+            {next ? (
+              <Link href={`/concours/${next._id}`} className="group flex max-w-[34rem] items-center gap-4 rounded-2xl bg-white/[.06] p-3 pr-5 ring-1 ring-white/10 backdrop-blur-md transition hover:bg-white/10">
+                <span className="relative flex size-2.5 shrink-0" aria-hidden>
+                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-70" />
+                  <span className="relative inline-flex size-2.5 rounded-full bg-signal" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-xs text-mist">Prochaine clôture · {next.entrepriseSigle}</span>
+                  <span className="block truncate text-sm font-medium">{next.titre}</span>
+                </span>
+                <Countdown to={next.dateLimite} compact className="ml-auto shrink-0 font-display text-lg font-semibold text-signal" />
+              </Link>
+            ) : <span />}
+            <span className="hidden items-center gap-2 text-xs text-mist md:flex" aria-hidden><ArrowDown className="size-3.5 animate-bounce" /> Faites défiler</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
