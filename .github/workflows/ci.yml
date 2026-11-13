@@ -1,0 +1,46 @@
+name: CI — Build & Quality Check
+
+# Branche dev + Pull Requests : build et contrôle qualité uniquement, AUCUN déploiement.
+# Ce workflow est aussi réutilisé par deploy.yml (workflow_call) avant la mise en production.
+on:
+  push:
+    branches: [ "dev" ]
+  pull_request:
+    branches: [ "main", "dev" ]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: 🧪 Build & Quality Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 📥 Checkout Code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Setup Node.js (v20)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: |
+            package.json
+            frontend/package.json
+
+      - name: 📦 Install Backend Dependencies
+        run: npm install
+
+      - name: 📦 Install Frontend Dependencies
+        run: |
+          cd frontend
+          npm install --legacy-peer-deps
+
+      - name: 🏗️ Build Production Frontend
+        run: |
+          cd frontend
+          CI=false npm run build
