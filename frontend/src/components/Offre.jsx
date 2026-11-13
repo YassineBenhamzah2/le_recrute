@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, Col, Row } from 'react-bootstrap';
-import Button from '@restart/ui/esm/Button';
+import Button from '@restart/ui/Button';
 import { LinkContainer } from 'react-router-bootstrap';
 
 const Offre = ({ offre, link, href }) => {

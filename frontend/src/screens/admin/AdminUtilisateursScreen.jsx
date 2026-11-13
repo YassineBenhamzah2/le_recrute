@@ -17,7 +17,7 @@ import { listUsers, updateUser } from '../../actions/userActions';
 import Message from '../../components/Message';
 import Spinner from '../../components/Spinner';
 import { useToasts } from 'react-toast-notifications';
-import Button from '@restart/ui/esm/Button';
+import Button from '@restart/ui/Button';
 import { USER_UPDATE_RESET } from '../../constants/userConstants';
 import moment from 'moment';
 

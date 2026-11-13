@@ -1264,7 +1264,7 @@ const MaitreCandidatures = () => {
                             <strong>{(scoring.experience.poidsMax * 0.25).toFixed(1)} Pts</strong>
                           </div>
                           <div className='d-flex justify-content-between py-1 border-bottom'>
-                            <span>• 8 mois (ou > 2 ans hors spécialité) :</span>
+                            <span>• 8 mois (ou {'>'} 2 ans hors spécialité) :</span>
                             <strong>{(scoring.experience.poidsMax * (8 / 48)).toFixed(1)} Pts (~5 Pts)</strong>
                           </div>
                           <div className='d-flex justify-content-between py-1'>

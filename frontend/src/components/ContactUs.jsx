@@ -1,4 +1,4 @@
-import Button from '@restart/ui/esm/Button';
+import Button from '@restart/ui/Button';
 import React from 'react';
 import { Col, Container, Form, Row } from 'react-bootstrap';
 

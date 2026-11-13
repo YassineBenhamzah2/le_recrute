@@ -1,4 +1,4 @@
-const API_URL = process.env.REACT_APP_API_URL ? process.env.REACT_APP_API_URL.replace(/\/+$/, '') : '';
+const API_URL = import.meta.env.REACT_APP_API_URL ? import.meta.env.REACT_APP_API_URL.replace(/\/+$/, '') : '';
 
 export const getFileUrl = (urlOrName) => {
   if (!urlOrName || urlOrName === 'undefined' || urlOrName === 'null') {
