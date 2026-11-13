@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
@@ -9,6 +9,7 @@ import { useReducedMotion } from '@/lib/hooks';
 import type { Offre } from '@/lib/types';
 
 const HeroScene = dynamic(() => import('./HeroScene').then((m) => m.HeroScene), { ssr: false });
+const HeroProduct = dynamic(() => import('./HeroProduct').then((m) => m.HeroProduct), { ssr: false });
 
 const ease = [0.23, 1, 0.32, 1] as const;
 // fenêtre [a,b] de visibilité d'une phase, avec fondu de largeur f
@@ -20,6 +21,9 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
   const progress = useRef(0);
   const phases = useRef<(HTMLDivElement | null)[]>([]);
   const reduced = useReducedMotion();
+  const product = useRef<HTMLDivElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [hasVideo, setHasVideo] = useState(true);
 
   useEffect(() => {
     let raf = 0;
@@ -41,6 +45,17 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
         ph.style.pointerEvents = v > 0.6 ? 'auto' : 'none';
         ph.setAttribute('aria-hidden', v < 0.5 ? 'true' : 'false');
       });
+      if (product.current) {
+        const v = vis[0];
+        product.current.style.opacity = String(v);
+        product.current.style.transform = `translate3d(0, ${(1 - v) * -30}px, 0) scale(${0.96 + v * 0.04})`;
+        product.current.style.pointerEvents = v > 0.6 ? 'auto' : 'none';
+      }
+      const vid = video.current;
+      if (vid && !reduced) {
+        if (p < 0.98 && vid.paused) vid.play().catch(() => {});
+        else if (p >= 0.98 && !vid.paused) vid.pause();
+      }
     };
     tick();
     return () => cancelAnimationFrame(raf);
@@ -52,14 +67,30 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
         {/* lumière d'horizon : la courbe bleu roi */}
         <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_70%_at_70%_120%,#2347e0_0%,#1a2f8f_28%,rgba(6,11,36,0)_62%)]" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-[38%] bg-[radial-gradient(60%_100%_at_50%_100%,rgba(111,131,251,.28),transparent_70%)]" />
+        {/* Film d'ambiance (Higgsfield) : public/hero/hero.mp4 + hero-poster.jpg. Absent : la scène reste seule. */}
+        {hasVideo && (
+          <video
+            ref={video}
+            aria-hidden
+            className="absolute inset-0 size-full object-cover opacity-60 mix-blend-screen"
+            src="/hero/hero.mp4"
+            poster="/hero/hero-poster.jpg"
+            muted
+            loop
+            playsInline
+            autoPlay={!reduced}
+            preload="metadata"
+            onError={() => setHasVideo(false)}
+          />
+        )}
         <HeroScene progressRef={progress} reduced={reduced} />
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.2)_0%,rgba(3,6,26,.72)_55%,rgba(3,6,26,.4)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.85)_0%,rgba(3,6,26,.35)_42%,transparent_70%)]" />
 
         <div className="relative mx-auto flex h-full max-w-[1320px] flex-col px-5 pb-8 pt-[110px] md:px-8">
           {/* Phase 0 : la promesse */}
-          <div ref={(e) => { phases.current[0] = e; }} className="absolute inset-x-5 top-[18vh] max-w-[46rem] md:inset-x-8 md:top-[22vh]">
+          <div ref={(e) => { phases.current[0] = e; }} className="absolute inset-x-5 top-[18vh] max-w-[46rem] md:inset-x-8 md:top-[22vh] lg:max-w-[39rem]">
             <motion.h1 initial={{ opacity: 0, y: 28, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 1.1, ease, delay: 0.15 }}
-              className="font-display text-[clamp(2.9rem,7.4vw,6rem)] font-semibold leading-[0.95]">
+              className="font-display text-[clamp(2.9rem,7.4vw,6rem)] font-semibold leading-[0.95] lg:text-[clamp(3.2rem,5.4vw,5.3rem)]">
               Le recrutement public, <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>au mérite.</span>
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.45 }}
@@ -72,6 +103,11 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
               </Button>
               <Button href="/simulateur" variant="ghost" size="lg" className="text-white ring-1 ring-white/20 hover:bg-white/10">Calculer mon score</Button>
             </motion.div>
+          </div>
+
+          {/* Le produit : console de la commission + espace candidat */}
+          <div ref={product} className="pointer-events-none absolute right-8 top-[20vh] hidden w-[min(40vw,540px)] lg:block 2xl:right-0">
+            <HeroProduct reduced={reduced} title={next?.titre} />
           </div>
 
           {/* Phases 1 à 3 : le récit du classement */}

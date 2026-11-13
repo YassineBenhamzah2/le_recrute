@@ -27,3 +27,21 @@ Suffixe commun (à coller à la fin de chaque prompt, identique pour garder le m
 
 Option crédits (une seule vidéo, pour le plan 1 uniquement) : image → vidéo depuis 01.jpg, 6 s, sans son,
 mouvement de caméra lent (push-in), en brouillon 480p d'abord (Seedance 2.5 `draft`), puis finaliser en 1080p.
+
+---
+
+# Film d'ambiance du héros (page d'accueil)
+
+Fichiers attendus : `public/hero/hero.mp4` (+ `public/hero/hero-poster.jpg`, la première image).
+La vidéo passe **sous** les particules, à 60 % en mode « screen » : il faut une image **sombre**, où seules les lumières comptent.
+Tant que le fichier manque, le héros garde sa scène de particules seule.
+
+1. **Image de départ** — Nano Banana Pro (unlim), 16:9, 2k :
+   > Slow aerial night view high above a Moroccan city (Casablanca), the street grid drawn only by tiny lights in royal blue (#2347E0) and soft white, the Atlantic coastline as a dark edge, a thin line of dawn light at the far horizon, almost black sky, cinematic, anamorphic, fine film grain, no text, no logos, no landmarks in close-up
+
+2. **Vidéo** — image → vidéo, **Seedance 2.5 en `draft` (480p) d'abord**, puis finaliser le meilleur en 1080p (seul poste où l'on dépense des crédits) :
+   - start_image **et** end_image = la même image de départ (la boucle se referme sans saut)
+   - durée 8 s, sans son (`generate_audio: false`), 16:9
+   - prompt : *very slow drone push-in, the city lights gently pulse and drift like data flowing along the streets, no cuts, steady, calm, seamless loop*
+
+3. Déposez le MP4 tel quel : je le compresse ensuite (H.264, sans piste audio, < 6 Mo) et j'extrais le poster.
