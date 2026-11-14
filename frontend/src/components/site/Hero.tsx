@@ -13,6 +13,14 @@ const HeroScene = dynamic(() => import('./HeroScene').then((m) => m.HeroScene), 
 const HeroProduct = dynamic(() => import('./HeroProduct').then((m) => m.HeroProduct), { ssr: false });
 
 const ease = [0.23, 1, 0.32, 1] as const;
+// Le film du parcours (Higgsfield) : quatre plans, coupes à 2,83 s, 5,46 s et 8,21 s.
+const CHAPTERS = [
+  { at: 0, t: 'Le dépôt', d: 'Un soir, le dossier part. Le score tombe à la seconde.' },
+  { at: 2.83, t: 'Le concours', d: 'Les mêmes épreuves, la même règle pour tous.' },
+  { at: 5.46, t: 'La commission', d: 'Deux contrôles. Chaque refus porte son motif.' },
+  { at: 8.21, t: 'Le classement', d: 'Classés au mérite. La porte s’ouvre.' },
+];
+const FILM_END = 12.04;
 // fenêtre [a,b] de visibilité d'une phase, avec fondu de largeur f
 const win = (p: number, a: number, b: number, f = 0.06) =>
   Math.max(0, Math.min(1, (p - a) / f, (b - p) / f));
@@ -27,6 +35,9 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
   const film = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const [hasVideo, setHasVideo] = useState(true);
+  const bars = useRef<(HTMLSpanElement | null)[]>([]);
+  const [chapter, setChapter] = useState(0);
+  const chapterRef = useRef(0);
 
   useEffect(() => {
     let raf = 0;
@@ -54,7 +65,7 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
         film.current.style.transform = `scale(${1 + p * 0.35})`;
         film.current.style.opacity = String(1 - dim * 0.72);
       }
-      if (scene.current) scene.current.style.opacity = String(0.4 + dim * 0.6);
+      if (scene.current) scene.current.style.opacity = String(dim);
       if (product.current) {
         const v = win(p, 0.2, 0.8, 0.08);
         product.current.style.opacity = String(v);
@@ -62,6 +73,18 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
         product.current.style.pointerEvents = v > 0.6 ? 'auto' : 'none';
       }
       const vid = video.current;
+      if (vid) {
+        // chapitres synchronisés sur le film
+        const ct = vid.currentTime;
+        let c = 0;
+        CHAPTERS.forEach((ch, i) => { if (ct >= ch.at) c = i; });
+        bars.current.forEach((b, i) => {
+          if (!b) return;
+          const a = CHAPTERS[i].at, z = CHAPTERS[i + 1]?.at ?? FILM_END;
+          b.style.transform = `scaleX(${Math.min(1, Math.max(0, (ct - a) / (z - a)))})`;
+        });
+        if (c !== chapterRef.current) { chapterRef.current = c; setChapter(c); }
+      }
       if (vid && !reduced) {
         if (p < 0.98 && vid.paused) vid.play().catch(() => {});
         else if (p >= 0.98 && !vid.paused) vid.pause();
@@ -74,15 +97,16 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
   return (
     <section ref={section} className={reduced ? 'relative' : 'relative h-[340vh]'} aria-label="Présentation">
       <div className="dark-zone grain sticky top-0 h-[100svh] overflow-hidden bg-ink-950 text-white">
-        {/* Le film (Higgsfield) : des milliers de lumières qui s'alignent en une seule ligne.
-            Au défilement, la caméra pousse vers la ligne et s'éteint : la console prend le relais. */}
-        <div ref={film} aria-hidden className="absolute inset-0 origin-[62%_55%] will-change-[transform,opacity]">
+        {/* Le film du parcours (Higgsfield) : le dépôt, le concours, la commission, le classement.
+            Décalé vers la droite sur grand écran pour laisser la place au titre.
+            Au défilement, la caméra pousse et le film s'éteint : la console prend le relais. */}
+        <div ref={film} aria-hidden className="absolute inset-0 origin-[64%_50%] will-change-[transform,opacity]">
           {hasVideo ? (
             <video
               ref={video}
-              className="still-in absolute inset-0 size-full object-cover object-[74%_50%] md:object-[64%_50%]"
-              src="/hero/hero.mp4"
-              poster="/hero/hero-poster.jpg"
+              className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]"
+              src="/hero/parcours.mp4"
+              poster="/hero/parcours-poster.jpg"
               muted
               loop
               playsInline
@@ -92,10 +116,10 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
             />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src="/hero/hero-still.jpg" alt="" className="still-in absolute inset-0 size-full object-cover object-[74%_50%] md:object-[64%_50%]" />
+            <img src="/hero/parcours-poster.jpg" alt="" className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]" />
           )}
         </div>
-        <div ref={scene} aria-hidden className="absolute inset-0 opacity-40 mix-blend-screen">
+        <div ref={scene} aria-hidden className="absolute inset-0 opacity-0 mix-blend-screen">
           <HeroScene progressRef={progress} reduced={reduced} />
         </div>
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.35)_0%,rgba(3,6,26,.55)_50%,rgba(3,6,26,.85)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.88)_0%,rgba(3,6,26,.5)_36%,rgba(3,6,26,0)_62%)]" />
@@ -125,7 +149,7 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
             </motion.div>
             {orgs.length > 0 && (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.8 }} className="mt-10 hidden md:block">
-                <p className="text-sm text-mist">Ils recrutent ici, chacun avec son espace :</p>
+                <p className="text-sm text-mist">Ils recrutent ici, chacun avec son espace · <Link href="/institutions" className="font-medium text-white underline-offset-4 hover:underline">toutes les institutions</Link></p>
                 <ul className="mt-3 flex flex-wrap items-center gap-2.5">
                   {orgs.slice(0, 5).map((e) => (
                     <li key={e._id}>
@@ -135,11 +159,6 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
                       </Link>
                     </li>
                   ))}
-                  <li>
-                    <Link href="/institutions" className="ml-1 inline-flex h-[42px] items-center gap-1.5 rounded-[14px] px-3 text-sm font-medium text-white/90 ring-1 ring-white/15 transition-colors hover:bg-white/10">
-                      Toutes <ArrowRight className="size-3.5" aria-hidden />
-                    </Link>
-                  </li>
                 </ul>
               </motion.div>
             )}
@@ -183,7 +202,22 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
                 <Countdown to={next.dateLimite} compact className="ml-auto shrink-0 font-display text-lg font-semibold text-signal" />
               </Link>
             ) : <span />}
-            <span className="hidden items-center gap-2 text-xs text-mist md:flex" aria-hidden><ArrowDown className="size-3.5 animate-bounce" /> Défilez : la console de la commission</span>
+            {hasVideo && (
+              <div className="hidden w-[min(30rem,40vw)] lg:block" aria-hidden>
+                <p key={chapter} className="word-in font-display text-lg font-semibold">
+                  <span className="mr-2 text-royal-300 tnum">{chapter + 1}/4</span>{CHAPTERS[chapter].t}
+                </p>
+                <p key={`d${chapter}`} className="word-in mt-1 text-sm text-mist" style={{ animationDelay: '.08s' }}>{CHAPTERS[chapter].d}</p>
+                <div className="mt-3 grid grid-cols-4 gap-1.5">
+                  {CHAPTERS.map((c, i) => (
+                    <span key={c.t} className="h-[3px] overflow-hidden rounded-full bg-white/20">
+                      <span ref={(el) => { bars.current[i] = el; }} className="block h-full origin-left scale-x-0 rounded-full bg-white" />
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-3 flex items-center gap-2 text-xs text-mist"><ArrowDown className="size-3.5 animate-bounce" /> Défilez : la console de la commission</p>
+              </div>
+            )}
           </div>
         </div>
       </div>
