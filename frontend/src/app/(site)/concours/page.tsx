@@ -32,7 +32,7 @@ export default function ConcoursPage() {
 
   return (
     <>
-      <PageTop image="/pages/concours" position="50% 50%" title={<>Concours et recrutements <span className="font-serif font-normal italic text-royal-200">ouverts.</span></>}>
+      <PageTop image="/pages/concours" position="50% 50%" video={{ src: '/pages/concours.mp4', poster: '/pages/concours-poster.jpg' }} title={<>Concours et recrutements <span className="font-serif font-normal italic text-royal-200">ouverts.</span></>}>
         <p className="mt-5 max-w-xl text-mist">Chaque fiche affiche le barème, les pièces à fournir et l’heure exacte de clôture.</p>
         <label className="relative mt-10 block max-w-2xl">
           <span className="sr-only">Rechercher un concours</span>
