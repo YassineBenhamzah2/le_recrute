@@ -23,6 +23,8 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
   const reduced = useReducedMotion();
   const product = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const film = useRef<HTMLDivElement>(null);
+  const scene = useRef<HTMLDivElement>(null);
   const [hasVideo, setHasVideo] = useState(true);
 
   useEffect(() => {
@@ -45,8 +47,15 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
         ph.style.pointerEvents = v > 0.6 ? 'auto' : 'none';
         ph.setAttribute('aria-hidden', v < 0.5 ? 'true' : 'false');
       });
+      // la caméra pousse vers la ligne de lumière, puis le film s'efface derrière la console
+      const dim = Math.min(1, Math.max(0, (p - 0.1) / 0.25));
+      if (film.current) {
+        film.current.style.transform = `scale(${1 + p * 0.35})`;
+        film.current.style.opacity = String(1 - dim * 0.72);
+      }
+      if (scene.current) scene.current.style.opacity = String(0.4 + dim * 0.6);
       if (product.current) {
-        const v = vis[0];
+        const v = win(p, 0.2, 0.8, 0.08);
         product.current.style.opacity = String(v);
         product.current.style.transform = `translate3d(0, ${(1 - v) * -30}px, 0) scale(${0.96 + v * 0.04})`;
         product.current.style.pointerEvents = v > 0.6 ? 'auto' : 'none';
@@ -64,27 +73,32 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
   return (
     <section ref={section} className={reduced ? 'relative' : 'relative h-[340vh]'} aria-label="Présentation">
       <div className="dark-zone grain sticky top-0 h-[100svh] overflow-hidden bg-ink-950 text-white">
-        {/* lumière d'horizon : la courbe bleu roi */}
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(120%_70%_at_70%_120%,#2347e0_0%,#1a2f8f_28%,rgba(6,11,36,0)_62%)]" />
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-[38%] bg-[radial-gradient(60%_100%_at_50%_100%,rgba(111,131,251,.28),transparent_70%)]" />
-        {/* Film d'ambiance (Higgsfield) : public/hero/hero.mp4 + hero-poster.jpg. Absent : la scène reste seule. */}
-        {hasVideo && (
-          <video
-            ref={video}
-            aria-hidden
-            className="absolute inset-0 size-full object-cover opacity-60 mix-blend-screen"
-            src="/hero/hero.mp4"
-            poster="/hero/hero-poster.jpg"
-            muted
-            loop
-            playsInline
-            autoPlay={!reduced}
-            preload="metadata"
-            onError={() => setHasVideo(false)}
-          />
-        )}
-        <HeroScene progressRef={progress} reduced={reduced} />
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.2)_0%,rgba(3,6,26,.72)_55%,rgba(3,6,26,.4)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.85)_0%,rgba(3,6,26,.35)_42%,transparent_70%)]" />
+        {/* Le film (Higgsfield) : des milliers de lumières qui s'alignent en une seule ligne.
+            Au défilement, la caméra pousse vers la ligne et s'éteint : la console prend le relais. */}
+        <div ref={film} aria-hidden className="absolute inset-0 origin-[62%_55%] will-change-[transform,opacity]">
+          {hasVideo ? (
+            <video
+              ref={video}
+              className="still-in absolute inset-0 size-full object-cover object-[74%_50%] md:object-[64%_50%]"
+              src="/hero/hero.mp4"
+              poster="/hero/hero-poster.jpg"
+              muted
+              loop
+              playsInline
+              autoPlay={!reduced}
+              preload="auto"
+              onError={() => setHasVideo(false)}
+            />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/hero/hero-still.jpg" alt="" className="still-in absolute inset-0 size-full object-cover object-[74%_50%] md:object-[64%_50%]" />
+          )}
+        </div>
+        <div ref={scene} aria-hidden className="absolute inset-0 opacity-40 mix-blend-screen">
+          <HeroScene progressRef={progress} reduced={reduced} />
+        </div>
+        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.35)_0%,rgba(3,6,26,.55)_50%,rgba(3,6,26,.85)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.88)_0%,rgba(3,6,26,.5)_36%,rgba(3,6,26,0)_62%)]" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-950 to-transparent" />
 
         <div className="relative mx-auto flex h-full max-w-[1320px] flex-col px-5 pb-8 pt-[110px] md:px-8">
           {/* Phase 0 : la promesse */}
@@ -106,16 +120,16 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
           </div>
 
           {/* Le produit : console de la commission + espace candidat */}
-          <div ref={product} className="pointer-events-none absolute right-8 top-[20vh] hidden w-[min(40vw,540px)] lg:block 2xl:right-0">
+          <div ref={product} className="pointer-events-none absolute right-8 top-[24vh] hidden w-[min(40vw,540px)] opacity-0 lg:block 2xl:right-0">
             <HeroProduct reduced={reduced} title={next?.titre} />
           </div>
 
           {/* Phases 1 à 3 : le récit du classement */}
-          <div ref={(e) => { phases.current[1] = e; }} className="absolute inset-x-5 top-[30vh] opacity-0 md:inset-x-8 md:top-[36vh]">
+          <div ref={(e) => { phases.current[1] = e; }} className="absolute inset-x-5 top-[30vh] opacity-0 md:inset-x-8 md:top-[36vh] lg:right-auto lg:max-w-[min(44vw,36rem)]">
             <p className="font-display text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-none">Des milliers de dossiers.</p>
             <p className="mt-4 max-w-md text-mist">Chaque point est une candidature déposée, horodatée et numérotée.</p>
           </div>
-          <div ref={(e) => { phases.current[2] = e; }} className="absolute inset-x-5 top-[30vh] opacity-0 md:inset-x-8 md:top-[36vh]">
+          <div ref={(e) => { phases.current[2] = e; }} className="absolute inset-x-5 top-[30vh] opacity-0 md:inset-x-8 md:top-[36vh] lg:right-auto lg:max-w-[min(44vw,36rem)]">
             <p className="font-display text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-none">Un seul barème.</p>
             <p className="mt-4 max-w-md text-mist">Âge, moyenne, mention, expérience, diplôme : les mêmes règles, appliquées à tous, publiées avant l'ouverture.</p>
           </div>
@@ -143,7 +157,7 @@ export function Hero({ next, openCount }: { next?: Offre; openCount: number | nu
                 <Countdown to={next.dateLimite} compact className="ml-auto shrink-0 font-display text-lg font-semibold text-signal" />
               </Link>
             ) : <span />}
-            <span className="hidden items-center gap-2 text-xs text-mist md:flex" aria-hidden><ArrowDown className="size-3.5 animate-bounce" /> Faites défiler</span>
+            <span className="hidden items-center gap-2 text-xs text-mist md:flex" aria-hidden><ArrowDown className="size-3.5 animate-bounce" /> Défilez : la console de la commission</span>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 'use client';
+import { Still } from './Still';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import gsap from 'gsap';
@@ -305,12 +306,14 @@ export function Faq() {
 /* ------------------------------------------------------------------ Dernier appel */
 export function LastCall({ next }: { next?: Offre }) {
   return (
-    <section className="dark-zone grain relative overflow-hidden bg-royal-700 text-white" aria-labelledby="dernier-appel">
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(80%_80%_at_80%_100%,#3d5bf5,transparent_60%),radial-gradient(60%_60%_at_0%_0%,#060b24,transparent_70%)]" />
-      <div className="relative mx-auto max-w-[1320px] px-5 py-24 md:px-8 md:py-32">
+    <section className="dark-zone grain relative flex min-h-[100svh] items-center overflow-hidden bg-ink-950 text-white" aria-labelledby="dernier-appel">
+      {/* le film se referme sur le plan d'ouverture : la même ligne de lumière */}
+      <Still src="/hero/hero-still" mobile={false} position="64% 50%" parallax={0.24} />
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,6,26,.9)_0%,rgba(3,6,26,.55)_40%,rgba(3,6,26,0)_68%)]" />
+      <div className="relative mx-auto w-full max-w-[1320px] px-5 py-24 md:px-8 md:py-32">
         {next ? (
           <>
-            <p className="text-royal-100">{next.entrepriseNom} · {next.postes} poste{next.postes > 1 ? 's' : ''}</p>
+            <p className="text-royal-200">{next.entrepriseNom} · {next.postes} poste{next.postes > 1 ? 's' : ''}</p>
             <h2 id="dernier-appel" className="mt-3 max-w-4xl font-display text-[clamp(2.4rem,6vw,5.2rem)] font-semibold leading-[0.95]">Le dépôt pour « {next.titre} » ferme dans</h2>
             <Countdown to={next.dateLimite} className="mt-8 text-white" />
             <div className="mt-12 flex flex-wrap gap-3">

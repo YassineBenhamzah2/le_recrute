@@ -21,7 +21,7 @@ export default function InstitutionsPage() {
   }, [all]);
   return (
     <>
-      <PageTop title="Les institutions qui recrutent ici.">
+      <PageTop image="/pages/institutions" position="70% 50%" title={<>Les institutions qui <span className="font-serif font-normal italic text-royal-200">recrutent ici.</span></>}>
         <p className="mt-5 max-w-xl text-mist">Ministères, banques, offices et agences. Chacune publie ses concours et son propre barème.</p>
       </PageTop>
       <section className="mx-auto max-w-[1320px] px-5 pb-28 pt-12 md:px-8">

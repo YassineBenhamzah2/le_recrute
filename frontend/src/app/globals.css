@@ -90,6 +90,16 @@ p { text-wrap: pretty; }
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
+/* Entrée d'un plan photographique : léger dézoom, comme une caméra qui se pose */
+@keyframes still-in { from { transform: scale(1.12); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.still-in { animation: still-in 2.4s cubic-bezier(0.23, 1, 0.32, 1) both; }
+/* Mots qui sortent du flou (titres des pages) */
+@keyframes word-in { from { opacity: 0; filter: blur(12px); transform: translateY(0.3em); } to { opacity: 1; filter: blur(0); transform: none; } }
+.word-in { display: inline-block; animation: word-in 1s cubic-bezier(0.23, 1, 0.32, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .still-in, .word-in { animation: none; }
+}
+
 @layer components {
 /* Champs : un seul style partout */
 .field {

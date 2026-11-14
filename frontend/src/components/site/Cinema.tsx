@@ -111,6 +111,8 @@ export function Cinema() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={`/cinema/0${i + 1}.jpg`}
+                      srcSet={`/cinema/0${i + 1}-m.jpg 1100w, /cinema/0${i + 1}.jpg 2400w`}
+                      sizes="100vw"
                       alt=""
                       className="size-full object-cover"
                       loading={i === 0 ? 'eager' : 'lazy'}
