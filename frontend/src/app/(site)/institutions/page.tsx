@@ -1,5 +1,6 @@
 'use client';
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { PageTop } from '@/components/site/PageTop';
@@ -9,7 +10,10 @@ import { usePublicData } from '@/lib/public';
 import { isOpen } from '@/lib/format';
 
 export default function InstitutionsPage() {
-  const { entreprises, all, loading } = usePublicData();
+  const { entreprises, all, loading, tenant } = usePublicData();
+  const router = useRouter();
+  // une seule institution : pas d'annuaire, on va directement à sa page
+  useEffect(() => { if (tenant) router.replace(`/institutions/${tenant._id}`); }, [tenant, router]);
   const byOrg = useMemo(() => {
     const m: Record<string, { open: number; postes: number }> = {};
     for (const o of all) {

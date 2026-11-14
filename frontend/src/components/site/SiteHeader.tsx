@@ -5,11 +5,12 @@ import { useEffect, useState } from 'react';
 import { clsx } from 'clsx';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Menu, X } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { BrandLogo } from '@/components/BrandLogo';
+import { useTenant } from '@/lib/tenant';
 import { Button } from '@/components/ui';
 import { homeFor, useAuth } from '@/lib/auth';
 
-const NAV = [
+const BASE_NAV = [
   { href: '/concours', label: 'Concours' },
   { href: '/simulateur', label: 'Simulateur de score' },
   { href: '/institutions', label: 'Institutions' },
@@ -29,6 +30,9 @@ export function SiteHeader({ overDark = false }: { overDark?: boolean }) {
   }, []);
   useEffect(() => setOpen(false), [path]);
   const dark = overDark && !scrolled;
+  const { single, tenant } = useTenant();
+  // une seule institution : pas d'annuaire, le lien mène à sa page
+  const NAV = single ? BASE_NAV.map((n) => (n.href === '/institutions' ? { href: tenant ? `/institutions/${tenant._id}` : '/institutions', label: tenant ? `L’institution` : n.label } : n)) : BASE_NAV;
 
   return (
     <header className={clsx('no-print fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,color] duration-300',
@@ -36,7 +40,7 @@ export function SiteHeader({ overDark = false }: { overDark?: boolean }) {
       scrolled && (overDark ? 'bg-ink-900/80 text-white shadow-[0_1px_0_rgba(255,255,255,.06)] backdrop-blur-xl' : 'bg-paper/85 shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl'))}>
       <a href="#contenu" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-ink-900">Aller au contenu</a>
       <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-8 px-5 md:px-8">
-        <Link href="/" aria-label="Méritia, accueil"><Logo dark={dark || (scrolled && overDark)} /></Link>
+        <Link href="/" aria-label="Accueil"><BrandLogo dark={dark || (scrolled && overDark)} /></Link>
         <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Navigation principale">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className={clsx('rounded-full px-3.5 py-2 text-[0.92rem] font-medium transition-colors',
@@ -65,7 +69,7 @@ export function SiteHeader({ overDark = false }: { overDark?: boolean }) {
             initial={{ clipPath: 'inset(0 0 100% 0)' }} animate={{ clipPath: 'inset(0 0 0% 0)' }} exit={{ clipPath: 'inset(0 0 100% 0)' }}
             transition={{ duration: 0.45, ease: [0.77, 0, 0.175, 1] }}>
             <div className="flex items-center justify-between">
-              <Logo dark />
+              <BrandLogo dark />
               <button className="grid size-11 place-items-center rounded-full bg-white/10" onClick={() => setOpen(false)} aria-label="Fermer le menu"><X className="size-5" /></button>
             </div>
             <nav className="mt-12 flex flex-col" aria-label="Navigation mobile">

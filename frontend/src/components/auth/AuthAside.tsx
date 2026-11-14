@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Logo } from '@/components/Logo';
+import { BrandLogo } from '@/components/BrandLogo';
 import { Still } from '@/components/site/Still';
 
 const SCENES = {
@@ -32,7 +32,7 @@ export function AuthAside() {
     <aside className="dark-zone grain relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
       <Still key={s.src} src={s.src} mobile={false} position={s.position} parallax={0} priority />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.55)_0%,transparent_30%,rgba(3,6,26,.35)_55%,rgba(3,6,26,.95)_100%)]" />
-      <Link href="/" className="relative w-fit"><Logo dark /></Link>
+      <Link href="/" className="relative w-fit"><BrandLogo dark /></Link>
       <div key={path} className="relative mt-auto">
         <p className="word-in max-w-md font-display text-5xl font-semibold leading-[0.98]" style={{ animationDelay: '.3s' }}>{s.line}</p>
         <p className="word-in mt-6 max-w-sm text-white/80" style={{ animationDelay: '.55s' }}>{s.sub}</p>

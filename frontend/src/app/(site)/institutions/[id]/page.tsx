@@ -22,7 +22,7 @@ const STEPS = [
  */
 export default function InstitutionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { entreprises, all, loading } = usePublicData();
+  const { entreprises, all, loading, tenant } = usePublicData();
   const [tab, setTab] = useState<'open' | 'closed'>('open');
   const e = entreprises.find((x) => x._id === id);
   const mine = useMemo(
@@ -61,9 +61,11 @@ export default function InstitutionPage({ params }: { params: Promise<{ id: stri
         <div aria-hidden className="absolute -left-40 top-1/3 size-[42rem] rounded-full opacity-40 blur-[120px]" style={{ background: brand }} />
 
         <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-8">
-          <Link href="/institutions" className="inline-flex items-center gap-1.5 text-sm text-mist transition-colors hover:text-white">
-            <ArrowLeft className="size-4" aria-hidden /> Toutes les institutions
-          </Link>
+          {!tenant && (
+            <Link href="/institutions" className="inline-flex items-center gap-1.5 text-sm text-mist transition-colors hover:text-white">
+              <ArrowLeft className="size-4" aria-hidden /> Toutes les institutions
+            </Link>
+          )}
 
           {e ? (
             <div className="word-in mt-8 block" style={{ animationDelay: '.15s' }}>
@@ -136,7 +138,7 @@ export default function InstitutionPage({ params }: { params: Promise<{ id: stri
       <section className="border-t border-line bg-white py-20 md:py-28" aria-labelledby="process-org">
         <div className="mx-auto max-w-[1320px] px-5 md:px-8">
           <h2 id="process-org" className="max-w-3xl font-display text-[clamp(2rem,4.4vw,3.4rem)] font-semibold leading-[1]">
-            Comment {e?.sigle || 'elle'} recrute sur Méritia.
+            Comment {e?.sigle || 'elle'} recrute{tenant ? '.' : ' sur Méritia.'}
           </h2>
           <ol className="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([t, d], i) => (
@@ -154,7 +156,7 @@ export default function InstitutionPage({ params }: { params: Promise<{ id: stri
       <section className="dark-zone grain relative overflow-hidden text-white" style={{ background: `linear-gradient(120deg, #03061a 0%, color-mix(in oklab, ${brand} 70%, #03061a) 100%)` }}>
         <div className="relative mx-auto flex max-w-[1320px] flex-col gap-8 px-5 py-20 md:flex-row md:items-center md:justify-between md:px-8 md:py-24">
           <p className="max-w-2xl font-display text-[clamp(2rem,4.6vw,3.6rem)] font-semibold leading-[1]">
-            Un seul compte pour postuler chez {e?.sigle || 'cette institution'}, et partout ailleurs.
+            {tenant ? `Un seul compte pour tous les concours de ${e?.sigle || 'l’institution'}.` : `Un seul compte pour postuler chez ${e?.sigle || 'cette institution'}, et partout ailleurs.`}
           </p>
           <div className="flex flex-wrap gap-3">
             <Button href="/inscription" variant="light" size="lg">Créer mon compte</Button>

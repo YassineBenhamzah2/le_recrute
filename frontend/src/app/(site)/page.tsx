@@ -6,16 +6,18 @@ import { Cinema } from '@/components/site/Cinema';
 import { Simulator } from '@/components/site/Simulator';
 import { Still } from '@/components/site/Still';
 import { usePublicData } from '@/lib/public';
+import { useTenant } from '@/lib/tenant';
 
 export default function Home() {
-  const { open, entreprises, loading, all } = usePublicData();
+  const { open, entreprises, loading, all, tenant } = usePublicData();
+  const { single } = useTenant();
   const next = open.find((o) => o.dateLimite);
   return (
     <>
       <SiteHeader overDark />
-      <Hero next={next} openCount={loading ? null : open.length} orgs={entreprises} />
+      <Hero next={next} openCount={loading ? null : open.length} orgs={entreprises} tenant={tenant} />
       <OpenNow offres={open} loading={loading} />
-      <Orgs list={entreprises} />
+      {!single && <Orgs list={entreprises} />}
       <section id="simulateur" className="dark-zone relative overflow-hidden bg-ink-950 py-24 text-white md:py-32" aria-labelledby="sim-titre">
         {/* la balance, en haut de la section : l'équité avant le calcul */}
         <div aria-hidden className="absolute inset-x-0 top-0 h-[95svh]">
@@ -31,7 +33,7 @@ export default function Home() {
         </div>
       </section>
       <Cinema />
-      <ForInstitutions />
+      {!single && <ForInstitutions />}
       <Faq />
       <LastCall next={next} />
     </>

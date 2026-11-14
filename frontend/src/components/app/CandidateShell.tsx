@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { clsx } from 'clsx';
 import { LogOut } from 'lucide-react';
-import { Logo } from '@/components/Logo';
+import { BrandLogo } from '@/components/BrandLogo';
 import { useAuth } from '@/lib/auth';
 import { initials } from '@/lib/format';
 
@@ -21,7 +21,7 @@ export function CandidateShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-dvh bg-paper">
       <header className="no-print sticky top-0 z-40 border-b border-line bg-paper/85 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-6 px-5 md:px-8">
-          <Link href="/" aria-label="Accueil"><Logo size={30} /></Link>
+          <Link href="/" aria-label="Accueil"><BrandLogo size={30} /></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Espace candidat">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={clsx('rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors', path === n.href ? 'bg-white text-ink-900 shadow-[0_1px_4px_rgba(3,6,26,.08)] ring-1 ring-line' : 'text-mute hover:text-ink-900')}>{n.label}</Link>

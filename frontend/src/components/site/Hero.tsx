@@ -25,7 +25,8 @@ const FILM_END = 12.04;
 const win = (p: number, a: number, b: number, f = 0.06) =>
   Math.max(0, Math.min(1, (p - a) / f, (b - p) / f));
 
-export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: number | null; orgs?: Entreprise[] }) {
+export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; openCount: number | null; orgs?: Entreprise[]; tenant?: Entreprise }) {
+  const short = tenant ? (tenant.nom.length <= 18 ? tenant.nom : tenant.sigle) : '';
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
   const phases = useRef<(HTMLDivElement | null)[]>([]);
@@ -130,16 +131,26 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
           <div ref={(e) => { phases.current[0] = e; }} className="absolute inset-x-5 top-[16vh] max-w-[46rem] md:inset-x-8 md:top-[17vh] lg:max-w-[40rem]">
             <motion.p initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 0.05 }}
               className="mb-7 inline-flex items-center gap-2.5 rounded-full bg-white/[.07] py-1.5 pl-2 pr-4 text-sm text-white/90 ring-1 ring-white/15 backdrop-blur-md">
-              <span className="grid size-6 place-items-center rounded-full bg-royal-600 text-[0.62rem] font-bold" aria-hidden>MA</span>
-              Portail national des concours et recrutements publics
+              {tenant ? (
+                <>
+                  <OrgLogo e={tenant} size={30} maxRatio={3} className="rounded-full shadow-none ring-0" />
+                  Recrutement public chez {tenant.nom}
+                </>
+              ) : (
+                <>
+                  <span className="grid size-6 place-items-center rounded-full bg-royal-600 text-[0.62rem] font-bold" aria-hidden>MA</span>
+                  Portail national des concours et recrutements publics
+                </>
+              )}
             </motion.p>
             <motion.h1 initial={{ opacity: 0, y: 28, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 1.1, ease, delay: 0.15 }}
               className="font-display text-[clamp(2.9rem,7.4vw,6rem)] font-semibold leading-[0.95] lg:text-[clamp(3.2rem,5.4vw,5.3rem)]">
-              Le recrutement public, <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>au mérite.</span>
+              {tenant ? <>Rejoindre {short}, </> : <>Le recrutement public, </>}
+              <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>au mérite.</span>
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.45 }}
               className="mt-7 max-w-[34rem] text-[1.08rem] leading-relaxed text-mist md:text-lg">
-              Ministères, banques publiques, offices et agences publient ici leurs concours. Chaque dossier reçoit son score au barème officiel dès le dépôt, puis passe deux contrôles de la commission. Personne ne contourne la file.
+              {tenant ? `${tenant.nom} publie ici ses concours et recrutements.` : 'Ministères, banques publiques, offices et agences publient ici leurs concours.'} Chaque dossier reçoit son score au barème officiel dès le dépôt, puis passe deux contrôles de la commission. Personne ne contourne la file.
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.6 }} className="mt-9 flex flex-wrap gap-3">
               <Button href="/concours" variant="light" size="lg">
@@ -147,7 +158,7 @@ export function Hero({ next, openCount, orgs = [] }: { next?: Offre; openCount: 
               </Button>
               <Button href="/simulateur" variant="ghost" size="lg" className="text-white ring-1 ring-white/20 hover:bg-white/10">Calculer mon score</Button>
             </motion.div>
-            {orgs.length > 0 && (
+            {!tenant && orgs.length > 0 && (
               <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.8 }} className="mt-10 hidden md:block">
                 <p className="text-sm text-mist">Ils recrutent ici, chacun avec son espace · <Link href="/institutions" className="font-medium text-white underline-offset-4 hover:underline">toutes les institutions</Link></p>
                 <ul className="mt-3 flex flex-wrap items-center gap-2.5">
