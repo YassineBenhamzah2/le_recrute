@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { PageTop } from '@/components/site/PageTop';
-import { OrgMark } from '@/components/site/ConcoursRow';
+import { OrgLogo } from '@/components/site/OrgLogo';
 import { Empty, Skeleton } from '@/components/ui';
 import { usePublicData } from '@/lib/public';
 import { isOpen } from '@/lib/format';
@@ -30,8 +30,8 @@ export default function InstitutionsPage() {
           {entreprises.map((e) => {
             const s = byOrg[e._id] || { open: 0, postes: 0 };
             return (
-              <Link key={e._id} href={`/concours?org=${e._id}`} className="group grid grid-cols-[auto_1fr_auto] items-center gap-5 border-b border-line px-2 py-6 hover:bg-white md:px-4">
-                <OrgMark sigle={e.sigle} color={e.couleurPrimaire} size={56} />
+              <Link key={e._id} href={`/institutions/${e._id}`} className="group grid grid-cols-[auto_1fr_auto] items-center gap-5 border-b border-line px-2 py-6 hover:bg-white md:px-4">
+                <OrgLogo e={e} size={64} />
                 <div className="min-w-0">
                   <h2 className="truncate font-display text-xl font-semibold">{e.nom}</h2>
                   <p className="text-sm text-mute">{e.secteur}{e.adresse ? ` · ${e.adresse}` : ''}</p>

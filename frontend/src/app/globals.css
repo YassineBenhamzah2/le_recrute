@@ -95,7 +95,7 @@ p { text-wrap: pretty; }
 .still-in { animation: still-in 2.4s cubic-bezier(0.23, 1, 0.32, 1) both; }
 /* Mots qui sortent du flou (titres des pages) */
 @keyframes word-in { from { opacity: 0; filter: blur(12px); transform: translateY(0.3em); } to { opacity: 1; filter: blur(0); transform: none; } }
-.word-in { display: inline-block; animation: word-in 1s cubic-bezier(0.23, 1, 0.32, 1) both; }
+.word-in { animation: word-in 1s cubic-bezier(0.23, 1, 0.32, 1) both; }
 @media (prefers-reduced-motion: reduce) {
   .still-in, .word-in { animation: none; }
 }

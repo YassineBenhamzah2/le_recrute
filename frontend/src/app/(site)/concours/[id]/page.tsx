@@ -3,7 +3,7 @@ import { use, useMemo } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Calculator, CalendarClock, Download, FileText, GraduationCap, MapPin, Users } from 'lucide-react';
 import { SiteHeader } from '@/components/site/SiteHeader';
-import { OrgMark } from '@/components/site/ConcoursRow';
+import { OrgLogo } from '@/components/site/OrgLogo';
 import { Badge, Button, Countdown, Empty, Spinner } from '@/components/ui';
 import { useApi } from '@/lib/hooks';
 import { fileUrl } from '@/lib/api';
@@ -54,13 +54,13 @@ export default function ConcoursDetail({ params }: { params: Promise<{ id: strin
         <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(70% 90% at 90% 0%, color-mix(in oklab, ${o.entrepriseCouleur || '#2347e0'} 55%, transparent), transparent 65%)` }} />
         <div className="relative mx-auto max-w-[1320px] px-5 md:px-8">
           <Link href="/concours" className="inline-flex items-center gap-2 text-sm text-mist hover:text-white"><ArrowLeft className="size-4" /> Tous les concours</Link>
-          <div className="mt-8 flex items-center gap-4">
-            <OrgMark sigle={o.entrepriseSigle} color={o.entrepriseCouleur} size={52} />
+          <Link href={`/institutions/${typeof o.entreprise === 'object' && o.entreprise ? o.entreprise._id : o.entreprise}`} className="group mt-8 flex w-fit items-center gap-4">
+            <OrgLogo e={{ logo: o.entrepriseLogo, sigle: o.entrepriseSigle, couleurPrimaire: o.entrepriseCouleur, nom: o.entrepriseNom }} size={56} />
             <div>
-              <p className="font-medium">{o.entrepriseNom}</p>
-              <p className="text-sm text-mist">{o.secteur}</p>
+              <p className="font-medium underline-offset-4 group-hover:underline">{o.entrepriseNom}</p>
+              <p className="text-sm text-mist">{o.secteur} · voir son espace recrutement</p>
             </div>
-          </div>
+          </Link>
           <h1 className="mt-6 max-w-4xl font-display text-[clamp(2.4rem,5.6vw,4.6rem)] font-semibold leading-[0.96]">{o.titre}</h1>
           <div className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-mist">
             <span className="inline-flex items-center gap-2"><MapPin className="size-4" aria-hidden />{o.ville}</span>

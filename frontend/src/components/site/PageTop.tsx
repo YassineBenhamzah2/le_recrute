@@ -43,7 +43,7 @@ export function PageTop({
         )}
         <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-8">
           <h1 className="max-w-4xl font-display text-[clamp(2.6rem,6.4vw,5.6rem)] font-semibold leading-[0.95]">
-            <span className="word-in" style={{ animationDelay: '.25s' }}>{title}</span>
+            <span className="word-in inline-block" style={{ animationDelay: '.25s' }}>{title}</span>
           </h1>
           <div className="word-in w-full" style={{ animationDelay: '.55s' }}>{children}</div>
         </div>

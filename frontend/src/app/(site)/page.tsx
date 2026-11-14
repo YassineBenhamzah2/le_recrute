@@ -13,7 +13,7 @@ export default function Home() {
   return (
     <>
       <SiteHeader overDark />
-      <Hero next={next} openCount={loading ? null : open.length} />
+      <Hero next={next} openCount={loading ? null : open.length} orgs={entreprises} />
       <OpenNow offres={open} loading={loading} />
       <Orgs list={entreprises} />
       <section id="simulateur" className="dark-zone relative overflow-hidden bg-ink-950 py-24 text-white md:py-32" aria-labelledby="sim-titre">

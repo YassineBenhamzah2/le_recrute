@@ -18,7 +18,7 @@ export default function SimulateurPage() {
         </div>
         <div className="relative mx-auto max-w-[1320px] px-5 md:px-8">
           <h1 className="max-w-3xl font-display text-[clamp(2.6rem,6.4vw,5.6rem)] font-semibold leading-[0.95]">
-            <span className="word-in" style={{ animationDelay: '.25s' }}>Simulez votre score <span className="font-serif font-normal italic text-royal-200">au barème.</span></span>
+            <span className="word-in inline-block" style={{ animationDelay: '.25s' }}>Simulez votre score <span className="font-serif font-normal italic text-royal-200">au barème.</span></span>
           </h1>
           <p className="word-in mb-14 mt-5 max-w-xl text-mist md:mb-[18vh]" style={{ animationDelay: '.55s' }}>Choisissez un concours ouvert pour appliquer son barème, ou gardez le barème standard. Aucune donnée n’est enregistrée.</p>
           <Simulator offres={all} />

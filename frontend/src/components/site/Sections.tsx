@@ -1,5 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { Still } from './Still';
+import { OrgLogo } from './OrgLogo';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
 import gsap from 'gsap';
@@ -253,10 +255,10 @@ export function Orgs({ list }: { list: Entreprise[] }) {
     <section className="overflow-hidden border-y border-line bg-white py-9" aria-label="Institutions qui recrutent sur Méritia">
       <div className="flex w-max animate-marquee gap-12 hover:[animation-play-state:paused]">
         {[...items, ...items].map((e, i) => (
-          <span key={i} className="flex items-center gap-3 whitespace-nowrap text-mute">
-            <OrgMark sigle={e.sigle} color={e.couleurPrimaire} size={34} />
+          <Link key={i} href={`/institutions/${e._id}`} tabIndex={i < list.length ? 0 : -1} aria-hidden={i >= list.length || undefined} className="flex items-center gap-3 whitespace-nowrap text-mute transition-colors hover:text-ink-900">
+            <OrgLogo e={e} size={40} />
             <span className="text-[0.95rem] font-medium">{e.nom}</span>
-          </span>
+          </Link>
         ))}
       </div>
     </section>

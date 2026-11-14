@@ -6,6 +6,7 @@ import { Badge, Countdown } from '@/components/ui';
 import { fmtDate, fmtNum, urgency } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import type { Offre } from '@/lib/types';
+import { OrgLogo } from './OrgLogo';
 
 export function OrgMark({ sigle, color, size = 44, className }: { sigle: string; color?: string; size?: number; className?: string }) {
   return (
@@ -23,7 +24,7 @@ export function ConcoursRow({ o, index }: { o: Offre; index?: number }) {
   return (
     <Link href={`/concours/${o._id}`}
       className="group relative grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 border-b border-line px-2 py-5 transition-colors duration-300 hover:bg-white md:grid-cols-[auto_minmax(0,1.6fr)_minmax(0,1fr)_auto_auto] md:gap-6 md:px-4">
-      <OrgMark sigle={o.entrepriseSigle} color={o.entrepriseCouleur} />
+      <OrgLogo e={{ logo: o.entrepriseLogo, sigle: o.entrepriseSigle, couleurPrimaire: o.entrepriseCouleur, nom: o.entrepriseNom }} size={46} maxRatio={2} />
       <div className="min-w-0">
         <h3 className="truncate font-display text-[1.12rem] font-semibold leading-snug md:text-[1.25rem]">{o.titre}</h3>
         <p className="truncate text-sm text-mute">{o.entrepriseNom}</p>
