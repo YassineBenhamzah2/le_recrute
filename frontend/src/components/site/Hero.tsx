@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
-import { ArrowDown, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Button, Countdown } from '@/components/ui';
 import { useReducedMotion } from '@/lib/hooks';
 import type { Entreprise, Offre } from '@/lib/types';
@@ -140,19 +140,19 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <img src="/hero/parcours-poster.jpg" alt="" className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]" />
           )}
         </div>
-        {/* Plan final (Higgsfield) : la porte s'ouvre. Elle sort de la nuit vers l'aube, recrutée.
-            Ralenti, joué une fois à l'entrée de la phase, puis il reste sur sa dernière image. */}
+        {/* Plan final : les dossiers deviennent un classement public, vérifié ligne par ligne.
+            Joué une fois à l'entrée de la phase, il reste sur le classement final. */}
         <div ref={finale} aria-hidden className="absolute inset-0 opacity-0" style={{ visibility: 'hidden' }}>
           <video
             ref={finaleVideo}
-            className="absolute inset-y-0 left-0 h-full w-full object-cover object-[50%_40%] md:left-[20%] md:[mask-image:linear-gradient(90deg,transparent,#000_22%)]"
-            src="/hero/porte.mp4"
-            poster="/hero/porte-poster.jpg"
+            className="absolute inset-0 size-full object-cover object-[72%_50%] md:object-center"
+            src="/hero/classement.mp4"
+            poster={reduced ? "/hero/classement-end.jpg" : "/hero/classement-poster.jpg"}
             muted
             playsInline
             preload="none"
           />
-          <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_70%_40%,transparent_40%,rgba(3,6,26,.55))]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-ink-950/90 via-ink-950/30 to-transparent md:hidden" />
         </div>
         <div ref={scene} aria-hidden className="absolute inset-0 opacity-0 mix-blend-screen">
           <HeroScene progressRef={progress} reduced={reduced} />
@@ -227,22 +227,10 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <p className="font-display text-[clamp(2.2rem,5.4vw,4.6rem)] font-semibold leading-[0.96]">
               Et un classement que <span className="font-serif font-normal italic text-signal" style={{ letterSpacing: '-0.02em' }}>chacun peut vérifier.</span>
             </p>
-            <p className="mt-5 max-w-md text-mist">Votre numéro de dossier, votre score, votre rang : le même relevé pour tous, horodaté au dépôt.</p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-5">
+            <p className="mt-5 max-w-md text-mist">Chaque dossier a son numéro, son score au barème et ses deux contrôles. L’ordre suit le barème, rien d’autre.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
               <Button href="/concours" variant="light" size="lg">Postuler maintenant <ArrowRight className="size-4" /></Button>
-              {/* le relevé (exemple) */}
-              <div className="w-full max-w-[22rem] rounded-2xl bg-ink-900/55 p-4 ring-1 ring-white/12 backdrop-blur-xl sm:w-auto" aria-label="Exemple de relevé de candidature">
-                <div className="flex items-center justify-between gap-6 text-[0.7rem] text-mist">
-                  <span>Relevé de dossier · exemple</span>
-                  <span className="inline-flex items-center gap-1 text-[#6fe0b0]"><ShieldCheck className="size-3.5" aria-hidden /> Vérifié</span>
-                </div>
-                <p className="mt-1.5 font-mono text-sm font-semibold tracking-wide">BAP-2026-482913</p>
-                <div className="mt-3 grid grid-cols-3 gap-4 border-t border-white/10 pt-3">
-                  <p><span className="block text-[0.68rem] text-mist">Score</span><span className="font-display text-lg font-semibold tnum">74,50</span></p>
-                  <p><span className="block text-[0.68rem] text-mist">Rang</span><span className="font-display text-lg font-semibold tnum">12<span className="text-xs font-normal text-mist"> / 1 284</span></span></p>
-                  <p><span className="block text-[0.68rem] text-mist">Contrôles</span><span className="font-display text-lg font-semibold text-signal">C1 · C2</span></p>
-                </div>
-              </div>
+              <Button href="/simulateur" variant="ghost" size="lg" className="text-white ring-1 ring-white/20 hover:bg-white/10">Calculer mon score</Button>
             </div>
           </div>
 
