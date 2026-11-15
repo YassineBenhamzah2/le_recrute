@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
-import { clsx } from 'clsx';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import { ArrowDown, ArrowRight, ShieldCheck } from 'lucide-react';
 import { Button, Countdown } from '@/components/ui';
 import { useReducedMotion } from '@/lib/hooks';
 import type { Entreprise, Offre } from '@/lib/types';
@@ -36,8 +35,8 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
   const video = useRef<HTMLVideoElement>(null);
   const film = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
-  const dawn = useRef<HTMLDivElement>(null);
-  const markers = useRef<(HTMLElement | null)[]>([]);
+  const finale = useRef<HTMLDivElement>(null);
+  const finaleVideo = useRef<HTMLVideoElement>(null);
   const chapters = useRef<HTMLDivElement>(null);
   const [hasVideo, setHasVideo] = useState(true);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
@@ -70,8 +69,18 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
         film.current.style.transform = `scale(${1 + p * 0.35})`;
         film.current.style.opacity = String(1 - dim * 0.72 - win(p, 0.72, 2, 0.12) * 0.24);
       }
-      if (scene.current) scene.current.style.opacity = String(dim);
-      if (dawn.current) dawn.current.style.opacity = String(win(p, 0.74, 2, 0.14));
+      const fin = win(p, 0.78, 2, 0.1);
+      if (scene.current) scene.current.style.opacity = String(dim * (1 - fin));
+      if (finale.current) {
+        finale.current.style.opacity = String(fin);
+        finale.current.style.visibility = fin > 0.001 ? 'visible' : 'hidden';
+        finale.current.style.transform = `scale(${1.08 - fin * 0.08})`;
+        const fv = finaleVideo.current;
+        if (fv && !reduced) {
+          if (fin > 0.01 && fv.paused) fv.play().catch(() => {});
+          else if (fin <= 0.01 && !fv.paused) fv.pause();
+        }
+      }
       if (chapters.current) {
         const c = 1 - Math.min(1, Math.max(0, (p - 0.04) / 0.1));
         chapters.current.style.opacity = String(c);
@@ -130,33 +139,23 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <img src="/hero/parcours-poster.jpg" alt="" className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]" />
           )}
         </div>
-        {/* l'aube au point de fuite de la ligne (dernière phase) */}
-        <div ref={dawn} aria-hidden className="absolute inset-0 opacity-0">
-          <div className="absolute left-[58%] top-[38%] h-[46vh] w-[70vw] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,176,32,.32),rgba(255,140,40,.1)_45%,transparent)] blur-2xl max-md:left-1/2 max-md:top-[22%]" />
-          <div className="absolute inset-x-0 top-[38%] h-px bg-[linear-gradient(90deg,transparent,rgba(255,200,120,.35)_45%,rgba(255,200,120,.35)_70%,transparent)] max-md:top-[22%]" />
-        </div>
-        {/* le classement, accroché à la ligne (exemple) */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
-          {[
-            { q: 0.24, r: '1er', s: '81,20' },
-            { q: 0.52, r: '2e', s: '78,40' },
-            { q: 0.72, r: '3e', s: '76,60' },
-          ].map((m, i) => (
-            <span
-              key={m.r}
-              ref={(e) => { markers.current[i] = e; }}
-              data-q={m.q}
-              className="absolute left-0 top-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink-900/70 py-1 pl-1.5 pr-3 text-xs text-white ring-1 ring-white/15 backdrop-blur-md will-change-transform"
-              style={{ opacity: 0 }}
-            >
-              <span className={clsx('grid size-5 place-items-center rounded-full text-[0.6rem] font-bold', i === 0 ? 'bg-signal text-ink-950' : 'bg-white/15')}>{i + 1}</span>
-              <span className="font-display font-semibold tnum">{m.s}</span>
-              <span className="text-white/55">/100</span>
-            </span>
-          ))}
+        {/* Plan final (Higgsfield) : des milliers de lumières alignées en une seule ligne, vers l'aube.
+            Il remplace les particules pour la dernière phase : le classement. */}
+        <div ref={finale} aria-hidden className="absolute inset-0 opacity-0" style={{ visibility: 'hidden' }}>
+          <video
+            ref={finaleVideo}
+            className="absolute inset-0 size-full object-cover object-[74%_50%] md:object-[60%_50%]"
+            src="/hero/hero.mp4"
+            poster="/hero/hero-poster.jpg"
+            muted
+            loop
+            playsInline
+            preload="none"
+          />
+          <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_70%_40%,transparent_40%,rgba(3,6,26,.55))]" />
         </div>
         <div ref={scene} aria-hidden className="absolute inset-0 opacity-0 mix-blend-screen">
-          <HeroScene progressRef={progress} reduced={reduced} markers={markers} />
+          <HeroScene progressRef={progress} reduced={reduced} />
         </div>
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.35)_0%,rgba(3,6,26,.55)_50%,rgba(3,6,26,.85)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.88)_0%,rgba(3,6,26,.5)_36%,rgba(3,6,26,0)_62%)]" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-950 to-transparent" />
@@ -224,12 +223,26 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <p className="font-display text-[clamp(2.4rem,6vw,5rem)] font-semibold leading-none">Un seul barème.</p>
             <p className="mt-4 max-w-md text-mist">Âge, moyenne, mention, expérience, diplôme : les mêmes règles, appliquées à tous, publiées avant l'ouverture.</p>
           </div>
-          <div ref={(e) => { phases.current[3] = e; }} className="absolute inset-x-5 bottom-[16vh] max-w-xl opacity-0 md:inset-x-8 md:bottom-[20vh]">
-            <p className="font-display text-[clamp(2.2rem,5.4vw,4.4rem)] font-semibold leading-[0.98]">
-              Et un classement que <span className="text-signal">chacun peut vérifier.</span>
+          <div ref={(e) => { phases.current[3] = e; }} className="absolute inset-x-5 bottom-[15vh] max-w-[40rem] opacity-0 md:inset-x-8 md:bottom-[17vh]">
+            <p className="font-display text-[clamp(2.2rem,5.4vw,4.6rem)] font-semibold leading-[0.96]">
+              Et un classement que <span className="font-serif font-normal italic text-signal" style={{ letterSpacing: '-0.02em' }}>chacun peut vérifier.</span>
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <p className="mt-5 max-w-md text-mist">Votre numéro de dossier, votre score, votre rang : le même relevé pour tous, horodaté au dépôt.</p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-5">
               <Button href="/concours" variant="light" size="lg">Postuler maintenant <ArrowRight className="size-4" /></Button>
+              {/* le relevé (exemple) */}
+              <div className="w-full max-w-[22rem] rounded-2xl bg-ink-900/55 p-4 ring-1 ring-white/12 backdrop-blur-xl sm:w-auto" aria-label="Exemple de relevé de candidature">
+                <div className="flex items-center justify-between gap-6 text-[0.7rem] text-mist">
+                  <span>Relevé de dossier · exemple</span>
+                  <span className="inline-flex items-center gap-1 text-[#6fe0b0]"><ShieldCheck className="size-3.5" aria-hidden /> Vérifié</span>
+                </div>
+                <p className="mt-1.5 font-mono text-sm font-semibold tracking-wide">BAP-2026-482913</p>
+                <div className="mt-3 grid grid-cols-3 gap-4 border-t border-white/10 pt-3">
+                  <p><span className="block text-[0.68rem] text-mist">Score</span><span className="font-display text-lg font-semibold tnum">74,50</span></p>
+                  <p><span className="block text-[0.68rem] text-mist">Rang</span><span className="font-display text-lg font-semibold tnum">12<span className="text-xs font-normal text-mist"> / 1 284</span></span></p>
+                  <p><span className="block text-[0.68rem] text-mist">Contrôles</span><span className="font-display text-lg font-semibold text-signal">C1 · C2</span></p>
+                </div>
+              </div>
             </div>
           </div>
 
