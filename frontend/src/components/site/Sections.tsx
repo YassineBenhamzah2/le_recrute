@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Still } from './Still';
+import { MEDIA_DEFAULTS, useCms, useMedias } from '@/lib/cms';
 import { OrgLogo } from './OrgLogo';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
@@ -266,7 +267,7 @@ export function Orgs({ list }: { list: Entreprise[] }) {
 }
 
 /* ------------------------------------------------------------------ FAQ */
-const FAQ = [
+export const FAQ_DEFAUT: [string, string][] = [
   ['Qui peut postuler ?', 'Toute personne qui crée un compte candidat et remplit les conditions du concours. Les comptes institutionnels (RH, administrateurs, commission) ne peuvent pas déposer de dossier : le serveur le refuse.'],
   ['Comment mon score est-il calculé ?', 'Chaque concours publie son barème : âge, moyenne académique, mention, expérience et niveau de diplôme, chacun avec un poids maximum. Le calcul se fait au dépôt. Le simulateur applique exactement les mêmes règles.'],
   ['Puis-je postuler deux fois au même concours ?', 'Non. Un seul dossier par concours et par candidat. Vous pouvez en revanche postuler à plusieurs concours.'],
@@ -277,6 +278,8 @@ const FAQ = [
 ];
 export function Faq() {
   const [open, setOpen] = useState<number | null>(0);
+  const cms = useCms('accueil');
+  const FAQ: [string, string][] = cms?.faq?.length ? cms.faq.filter((x) => x.q.trim()).map((x) => [x.q, x.r]) : FAQ_DEFAUT;
   return (
     <section id="faq" className="bg-paper py-24 md:py-32" aria-labelledby="faq-titre">
       <div className="mx-auto grid max-w-[1320px] gap-12 px-5 md:px-8 lg:grid-cols-[0.8fr_1.2fr]">
@@ -307,10 +310,12 @@ export function Faq() {
 
 /* ------------------------------------------------------------------ Dernier appel */
 export function LastCall({ next }: { next?: Offre }) {
+  const medias = useMedias();
+  const custom = medias.dernierAppelImage !== MEDIA_DEFAULTS.dernierAppelImage;
   return (
     <section className="dark-zone grain relative flex min-h-[100svh] items-center overflow-hidden bg-ink-950 text-white" aria-labelledby="dernier-appel">
       {/* le dernier soir avant la clôture : elle dépose son dossier (image en miroir : elle regarde le compte à rebours) */}
-      <Still src="/cinema/01" flip position="50% 45%" parallax={0.2} />
+      <Still src={custom ? medias.dernierAppelImage : '/cinema/01'} flip={!custom} position="50% 45%" parallax={0.2} />
       <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,6,26,.94)_0%,rgba(3,6,26,.72)_38%,rgba(3,6,26,.1)_66%)] max-md:bg-[linear-gradient(180deg,rgba(3,6,26,.55)_0%,rgba(3,6,26,.9)_60%)]" />
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-950 to-transparent" />
       <div className="relative mx-auto w-full max-w-[1320px] px-5 py-24 md:px-8 md:py-32">

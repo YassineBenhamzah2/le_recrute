@@ -9,6 +9,7 @@ import { initials } from '@/lib/format';
 
 const NAV = [
   { href: '/espace', label: 'Tableau de bord' },
+  { href: '/espace/formations', label: 'Mes formations' },
   { href: '/espace/profil', label: 'Mon profil' },
   { href: '/concours', label: 'Concours ouverts' },
 ];

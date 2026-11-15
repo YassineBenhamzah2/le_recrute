@@ -6,32 +6,61 @@ import type { Entreprise, Offre } from './types';
 /**
  * Mode « une seule institution » (SaaS vendu à un client).
  *
- * En production : NEXT_PUBLIC_TENANT=ABB (sigle ou _id de l'entreprise) au build/déploiement de ce client.
- * Tout le site devient alors celui de l'institution : son logo, ses seuls concours, plus d'annuaire.
- * Sans la variable : portail national multi-institutions.
- *
- * Démo (seulement si la variable n'est pas fixée) : ?tenant=ABB active le mode pour l'onglet, ?tenant= le retire.
+ * Ordre de priorité :
+ *  1. NEXT_PUBLIC_TENANT (au build) : verrouille un déploiement sur un client ;
+ *  2. ?tenant=ABB dans l'adresse (démo, pour l'onglet ; ?tenant= le retire) ;
+ *  3. le choix fait dans la console : CMS → « Institution active » (/api/cms/site).
+ * Sans rien : portail national multi-institutions.
  */
 const ENV = (process.env.NEXT_PUBLIC_TENANT || '').trim();
+export const TENANT_LOCKED = !!ENV;
 const KEY = 'meritia.tenant';
+const CMS_KEY = 'meritia.tenant.cms';
 
 let current: string | null = null;
+let fromCms: string | null = null;
+let asked = false;
 const subs = new Set<() => void>();
 
-function read(): string {
-  if (current !== null) return current;
-  if (ENV || typeof window === 'undefined') return (current = ENV);
+function sessionValue(): string | null {
   try {
     const q = new URLSearchParams(window.location.search);
     if (q.has('tenant')) {
       const v = (q.get('tenant') || '').trim();
       if (v) sessionStorage.setItem(KEY, v);
-      else sessionStorage.removeItem(KEY);
+      else sessionStorage.setItem(KEY, '-');
     }
-    current = sessionStorage.getItem(KEY) || '';
+    const v = sessionStorage.getItem(KEY);
+    return v === null ? null : v === '-' ? '' : v;
   } catch {
-    current = '';
+    return null;
   }
+}
+
+/** Relit le choix de la console (après un enregistrement dans le CMS, par exemple). */
+export function refreshTenant() {
+  if (ENV || typeof window === 'undefined') return;
+  asked = true;
+  api
+    .get<{ data?: { tenant?: string } }>('/api/cms/site')
+    .then((r) => {
+      fromCms = (r?.data?.tenant || '').trim();
+      try { localStorage.setItem(CMS_KEY, fromCms); } catch { /* stockage indisponible */ }
+      const next = sessionValue() ?? fromCms;
+      if (next !== current) { current = next; subs.forEach((f) => f()); }
+    })
+    .catch(() => {});
+}
+
+function read(): string {
+  if (current !== null) return current;
+  if (ENV || typeof window === 'undefined') return (current = ENV);
+  const s = sessionValue();
+  if (fromCms === null) {
+    try { fromCms = localStorage.getItem(CMS_KEY); } catch { fromCms = null; }
+  }
+  current = s ?? fromCms ?? '';
+  if (!asked) queueMicrotask(refreshTenant);
   return current;
 }
 

@@ -5,11 +5,13 @@ import { PageTop } from '@/components/site/PageTop';
 import { ConcoursRow } from '@/components/site/ConcoursRow';
 import { Empty, ErrorNote, Segmented, Skeleton } from '@/components/ui';
 import { usePublicData } from '@/lib/public';
+import { MEDIA_DEFAULTS, useMedias } from '@/lib/cms';
 import { isOpen } from '@/lib/format';
 import { SECTEURS } from '@/lib/types';
 
 export default function ConcoursPage() {
   const { all, loading, error, reload } = usePublicData();
+  const medias = useMedias();
   const [q, setQ] = useState('');
   const [statut, setStatut] = useState<'open' | 'closed' | 'all'>('open');
   const [secteur, setSecteur] = useState('');
@@ -32,7 +34,7 @@ export default function ConcoursPage() {
 
   return (
     <>
-      <PageTop image="/pages/concours" position="50% 50%" video={{ src: '/pages/concours.mp4', poster: '/pages/concours-poster.jpg' }} title={<>Concours et recrutements <span className="font-serif font-normal italic text-royal-200">ouverts.</span></>}>
+      <PageTop image="/pages/concours" position="50% 50%" video={{ src: medias.concoursFilm, poster: medias.concoursFilm === MEDIA_DEFAULTS.concoursFilm ? '/pages/concours-poster.jpg' : '' }} title={<>Concours et recrutements <span className="font-serif font-normal italic text-royal-200">ouverts.</span></>}>
         <p className="mt-5 max-w-xl text-mist">Chaque fiche affiche le barème, les pièces à fournir et l’heure exacte de clôture.</p>
         <label className="relative mt-10 block max-w-2xl">
           <span className="sr-only">Rechercher un concours</span>

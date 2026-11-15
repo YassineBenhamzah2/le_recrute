@@ -129,7 +129,13 @@ select.field { appearance: none; background-image: url("data:image/svg+xml,%3Csv
 @media print {
   .no-print { display: none !important; }
   body { background: #fff; }
+  /* documents imprimables (attestation, certificat, feuille de présence) : seuls à l'impression */
+  .print-doc { box-shadow: none !important; margin: 0 !important; }
+  #contenu:has(.print-doc) { padding: 0 !important; }
+  .print-landscape { break-inside: avoid; }
+  .console-root { display: block !important; }
 }
+@page { margin: 12mm; }
 
 .range::-webkit-slider-runnable-track { background: linear-gradient(90deg, var(--color-royal-400) var(--p), rgba(255,255,255,.14) var(--p)); }
 .range::-moz-range-track { background: linear-gradient(90deg, var(--color-royal-400) var(--p), rgba(255,255,255,.14) var(--p)); }

@@ -8,6 +8,7 @@ import { Button, Countdown } from '@/components/ui';
 import { useReducedMotion } from '@/lib/hooks';
 import type { Entreprise, Offre } from '@/lib/types';
 import { OrgLogo } from './OrgLogo';
+import { MEDIA_DEFAULTS, useCms, useMedias } from '@/lib/cms';
 
 const HeroScene = dynamic(() => import('./HeroScene').then((m) => m.HeroScene), { ssr: false });
 const HeroProduct = dynamic(() => import('./HeroProduct').then((m) => m.HeroProduct), { ssr: false });
@@ -27,6 +28,11 @@ const win = (p: number, a: number, b: number, f = 0.06) =>
 
 export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; openCount: number | null; orgs?: Entreprise[]; tenant?: Entreprise }) {
   const short = tenant ? (tenant.nom.length <= 18 ? tenant.nom : tenant.sigle) : '';
+  // Textes et films modifiables dans la console (CMS) ; vides = textes d'origine
+  const t = useCms('accueil') || {};
+  const medias = useMedias();
+  const heroDefault = medias.heroFilm === MEDIA_DEFAULTS.heroFilm;
+  const finaleDefault = medias.finaleFilm === MEDIA_DEFAULTS.finaleFilm;
   const section = useRef<HTMLElement>(null);
   const progress = useRef(0);
   const phases = useRef<(HTMLDivElement | null)[]>([]);
@@ -126,8 +132,8 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <video
               ref={video}
               className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]"
-              src="/hero/parcours.mp4"
-              poster="/hero/parcours-poster.jpg"
+              src={medias.heroFilm}
+              poster={heroDefault ? '/hero/parcours-poster.jpg' : undefined}
               muted
               loop
               playsInline
@@ -146,8 +152,8 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
           <video
             ref={finaleVideo}
             className="absolute inset-0 size-full object-cover object-[72%_50%] md:object-center"
-            src="/hero/classement.mp4"
-            poster={reduced ? "/hero/classement-end.jpg" : "/hero/classement-poster.jpg"}
+            src={medias.finaleFilm}
+            poster={finaleDefault ? (reduced ? '/hero/classement-end.jpg' : '/hero/classement-poster.jpg') : undefined}
             muted
             playsInline
             preload="none"
@@ -168,23 +174,23 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
               {tenant ? (
                 <>
                   <OrgLogo e={tenant} size={30} maxRatio={3} className="rounded-full shadow-none ring-0" />
-                  Recrutement public chez {tenant.nom}
+                  {t.badge || `Recrutement public chez ${tenant.nom}`}
                 </>
               ) : (
                 <>
                   <span className="grid size-6 place-items-center rounded-full bg-royal-600 text-[0.62rem] font-bold" aria-hidden>MA</span>
-                  Portail national des concours et recrutements publics
+                  {t.badge || 'Portail national des concours et recrutements publics'}
                 </>
               )}
             </motion.p>
             <motion.h1 initial={{ opacity: 0, y: 28, filter: 'blur(10px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 1.1, ease, delay: 0.15 }}
               className="font-display text-[clamp(2.9rem,7.4vw,6rem)] font-semibold leading-[0.95] lg:text-[clamp(3.2rem,5.4vw,5.3rem)]">
-              {tenant ? <>Rejoindre {short}, </> : <>Le recrutement public, </>}
-              <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>au mérite.</span>
+              {t.titre ? <>{t.titre} </> : tenant ? <>Rejoindre {short}, </> : <>Le recrutement public, </>}
+              <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>{t.titre ? t.titreAccent || '' : 'au mérite.'}</span>
             </motion.h1>
             <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.45 }}
               className="mt-7 max-w-[34rem] text-[1.08rem] leading-relaxed text-mist md:text-lg">
-              {tenant ? `${tenant.nom} publie ici ses concours et recrutements.` : 'Ministères, banques publiques, offices et agences publient ici leurs concours.'} Chaque dossier reçoit son score au barème officiel dès le dépôt, puis passe deux contrôles de la commission. Personne ne contourne la file.
+              {t.sousTitre || <>{tenant ? `${tenant.nom} publie ici ses concours et recrutements.` : 'Ministères, banques publiques, offices et agences publient ici leurs concours.'} Chaque dossier reçoit son score au barème officiel dès le dépôt, puis passe deux contrôles de la commission. Personne ne contourne la file.</>}
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease, delay: 0.6 }} className="mt-9 flex flex-wrap gap-3">
               <Button href="/concours" variant="light" size="lg">
@@ -225,9 +231,10 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
           </div>
           <div ref={(e) => { phases.current[3] = e; }} className="absolute inset-x-5 bottom-[15vh] max-w-[40rem] opacity-0 md:inset-x-8 md:bottom-[17vh]">
             <p className="font-display text-[clamp(2.2rem,5.4vw,4.6rem)] font-semibold leading-[0.96]">
-              Et un classement que <span className="font-serif font-normal italic text-signal" style={{ letterSpacing: '-0.02em' }}>chacun peut vérifier.</span>
+              {t.finaleTitre || 'Et un classement que'}{' '}
+              <span className="font-serif font-normal italic text-signal" style={{ letterSpacing: '-0.02em' }}>{t.finaleTitre ? t.finaleAccent || '' : 'chacun peut vérifier.'}</span>
             </p>
-            <p className="mt-5 max-w-md text-mist">Chaque dossier a son numéro, son score au barème et ses deux contrôles. L’ordre suit le barème, rien d’autre.</p>
+            <p className="mt-5 max-w-md text-mist">{t.finaleTexte || 'Chaque dossier a son numéro, son score au barème et ses deux contrôles. L’ordre suit le barème, rien d’autre.'}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button href="/concours" variant="light" size="lg">Postuler maintenant <ArrowRight className="size-4" /></Button>
               <Button href="/simulateur" variant="ghost" size="lg" className="text-white ring-1 ring-white/20 hover:bg-white/10">Calculer mon score</Button>
@@ -249,7 +256,7 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
                 <Countdown to={next.dateLimite} compact className="ml-auto shrink-0 font-display text-lg font-semibold text-signal" />
               </Link>
             ) : <span />}
-            {hasVideo && (
+            {hasVideo && heroDefault && (
               <div ref={chapters} className="hidden w-[min(30rem,40vw)] lg:block" aria-hidden>
                 <p key={chapter} className="word-in font-display text-lg font-semibold">
                   <span className="mr-2 text-royal-300 tnum">{chapter + 1}/4</span>{CHAPTERS[chapter].t}

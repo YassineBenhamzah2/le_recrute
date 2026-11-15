@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { Building2, ClipboardCheck, FileStack, LayoutDashboard, LogOut, Megaphone, Menu, PlusCircle, Users, X } from 'lucide-react';
+import { Building2, CalendarDays, ClipboardCheck, FileStack, GraduationCap, LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, PlusCircle, Users, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { ROLE_LABEL, useAuth } from '@/lib/auth';
 import { entNom, initials } from '@/lib/format';
@@ -16,6 +16,9 @@ const ALL = [
   { href: '/console/concours', label: 'Concours', icon: Megaphone, roles: ['admin', 'maitreOuvrage'] },
   { href: '/console/institutions', label: 'Institutions', icon: Building2, roles: ['admin'] },
   { href: '/console/utilisateurs', label: 'Utilisateurs', icon: Users, roles: ['admin'] },
+  { href: '/console/formations', label: 'Formations', icon: CalendarDays, roles: ['admin', 'maitreOuvrage'], group: 'Former' },
+  { href: '/console/cours', label: 'Cours en ligne', icon: GraduationCap, roles: ['admin', 'maitreOuvrage'], group: 'Former' },
+  { href: '/console/contenu', label: 'Contenu du site', icon: LayoutTemplate, roles: ['admin'], group: 'Site' },
 ];
 
 export function ConsoleShell({ children }: { children: React.ReactNode }) {
@@ -31,14 +34,19 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
       <Link href="/" className="px-2"><Logo dark size={30} /></Link>
       {org && <p className="mx-2 mt-6 rounded-xl bg-white/[.06] px-3 py-2.5 text-xs text-mist ring-1 ring-white/10">Institution<span className="mt-0.5 block truncate text-sm font-medium text-white">{org}</span></p>}
       <nav className="mt-6 flex flex-col gap-1" aria-label="Console">
-        {nav.map((n) => {
+        {nav.map((n, i) => {
           const on = n.href === '/console' ? path === n.href : path.startsWith(n.href);
+          const g = (n as { group?: string }).group;
+          const head = g && g !== (nav[i - 1] as { group?: string } | undefined)?.group;
           return (
-            <Link key={n.href} href={n.href} onClick={() => setOpen(false)}
+            <div key={n.href}>
+            {head && <p className="mx-3 mb-1 mt-5 text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-white/40">{g === 'Former' ? 'Former' : 'Site public'}</p>}
+            <Link href={n.href} onClick={() => setOpen(false)}
               className={clsx('group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors', on ? 'bg-white/10 text-white' : 'text-mist hover:bg-white/[.05] hover:text-white')}>
               {on && <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-royal-400" aria-hidden />}
               <n.icon className="size-[18px]" aria-hidden /> {n.label}
             </Link>
+            </div>
           );
         })}
       </nav>
@@ -51,7 +59,7 @@ export function ConsoleShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-dvh bg-paper lg:grid lg:grid-cols-[260px_1fr]">
+    <div className="console-root min-h-dvh bg-paper lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="no-print sticky top-0 hidden h-dvh lg:block">{side}</aside>
       <div className="no-print sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-paper/90 px-4 backdrop-blur lg:hidden">
         <Logo size={26} />

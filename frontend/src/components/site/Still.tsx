@@ -26,6 +26,7 @@ export function Still({
   /** miroir horizontal, pour placer le sujet du côté opposé au texte */
   flip?: boolean;
 }) {
+  const full = /\.(jpe?g|png|webp)(\?.*)?$/i.test(src);
   const box = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLDivElement>(null);
 
@@ -50,10 +51,10 @@ export function Still({
     <div ref={box} aria-hidden className={clsx('absolute inset-0 overflow-hidden', className)}>
       <div ref={img} className="absolute -inset-y-[12%] inset-x-0 will-change-transform">
         <picture className="block size-full" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
-          {mobile && <source media="(max-width: 760px)" srcSet={`${src}-m.jpg`} />}
+          {mobile && !full && <source media="(max-width: 760px)" srcSet={`${src}-m.jpg`} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={`${src}.jpg`}
+            src={full ? src : `${src}.jpg`}
             alt=""
             className="still-in size-full object-cover"
             style={{ objectPosition: position }}
