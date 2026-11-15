@@ -77,8 +77,9 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
         finale.current.style.transform = `scale(${1.08 - fin * 0.08})`;
         const fv = finaleVideo.current;
         if (fv && !reduced) {
-          if (fin > 0.01 && fv.paused) fv.play().catch(() => {});
-          else if (fin <= 0.01 && !fv.paused) fv.pause();
+          // une seule lecture à chaque arrivée dans la phase ; on rembobine quand on la quitte
+          if (fin > 0.01 && fv.paused && !fv.ended) fv.play().catch(() => {});
+          else if (fin <= 0.01 && (fv.currentTime > 0 || !fv.paused)) { fv.pause(); fv.currentTime = 0; }
         }
       }
       if (chapters.current) {
@@ -139,16 +140,15 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <img src="/hero/parcours-poster.jpg" alt="" className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]" />
           )}
         </div>
-        {/* Plan final (Higgsfield) : des milliers de lumières alignées en une seule ligne, vers l'aube.
-            Il remplace les particules pour la dernière phase : le classement. */}
+        {/* Plan final (Higgsfield) : la porte s'ouvre. Elle sort de la nuit vers l'aube, recrutée.
+            Ralenti, joué une fois à l'entrée de la phase, puis il reste sur sa dernière image. */}
         <div ref={finale} aria-hidden className="absolute inset-0 opacity-0" style={{ visibility: 'hidden' }}>
           <video
             ref={finaleVideo}
-            className="absolute inset-0 size-full object-cover object-[74%_50%] md:object-[60%_50%]"
-            src="/hero/hero.mp4"
-            poster="/hero/hero-poster.jpg"
+            className="absolute inset-y-0 left-0 h-full w-full object-cover object-[50%_40%] md:left-[20%] md:[mask-image:linear-gradient(90deg,transparent,#000_22%)]"
+            src="/hero/porte.mp4"
+            poster="/hero/porte-poster.jpg"
             muted
-            loop
             playsInline
             preload="none"
           />
