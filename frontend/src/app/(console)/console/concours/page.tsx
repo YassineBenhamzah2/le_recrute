@@ -73,7 +73,7 @@ export default function ConcoursAdmin() {
 
   return (
     <>
-      <PageHead title="Concours" sub="Publiez, modifiez le barème, fermez le dépôt. Les candidats voient la fiche telle que vous la saisissez." actions={<Button onClick={openNew}><Plus className="size-4" /> Publier un concours</Button>} />
+      <PageHead title="Concours" sub="Publiez, modifiez le barème, fermez le dépôt. Les candidats voient la fiche telle que vous la saisissez." actions={<><Button href="/console/recrutement"><Plus className="size-4" /> Nouveau recrutement</Button><Button variant="outline" onClick={openNew}>Un seul concours, en détail</Button></>} />
       <ErrorNote error={offres.error} onRetry={offres.reload} />
       <div className="overflow-hidden rounded-[24px] bg-white ring-1 ring-line">
         {offres.loading && <div className="space-y-2 p-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16" />)}</div>}

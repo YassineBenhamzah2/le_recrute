@@ -3,13 +3,14 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { Building2, ClipboardCheck, FileStack, LayoutDashboard, LogOut, Megaphone, Menu, Users, X } from 'lucide-react';
+import { Building2, ClipboardCheck, FileStack, LayoutDashboard, LogOut, Megaphone, Menu, PlusCircle, Users, X } from 'lucide-react';
 import { Logo } from '@/components/Logo';
 import { ROLE_LABEL, useAuth } from '@/lib/auth';
 import { entNom, initials } from '@/lib/format';
 
 const ALL = [
   { href: '/console', label: 'Vue d’ensemble', icon: LayoutDashboard, roles: ['admin', 'maitreOuvrage', 'controleur'] },
+  { href: '/console/recrutement', label: 'Nouveau recrutement', icon: PlusCircle, roles: ['admin', 'maitreOuvrage'] },
   { href: '/console/candidatures', label: 'Candidatures', icon: FileStack, roles: ['admin', 'maitreOuvrage'] },
   { href: '/console/controle', label: 'Contrôle', icon: ClipboardCheck, roles: ['admin', 'controleur'] },
   { href: '/console/concours', label: 'Concours', icon: Megaphone, roles: ['admin', 'maitreOuvrage'] },
