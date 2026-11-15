@@ -309,20 +309,33 @@ export function Faq() {
 export function LastCall({ next }: { next?: Offre }) {
   return (
     <section className="dark-zone grain relative flex min-h-[100svh] items-center overflow-hidden bg-ink-950 text-white" aria-labelledby="dernier-appel">
-      {/* le film se referme sur le plan d'ouverture : la même ligne de lumière */}
-      <Still src="/hero/hero-still" mobile={false} position="64% 50%" parallax={0.24} />
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,6,26,.9)_0%,rgba(3,6,26,.55)_40%,rgba(3,6,26,0)_68%)]" />
+      {/* le dernier soir avant la clôture : elle dépose son dossier (image en miroir : elle regarde le compte à rebours) */}
+      <Still src="/cinema/01" flip position="50% 45%" parallax={0.2} />
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,rgba(3,6,26,.94)_0%,rgba(3,6,26,.72)_38%,rgba(3,6,26,.1)_66%)] max-md:bg-[linear-gradient(180deg,rgba(3,6,26,.55)_0%,rgba(3,6,26,.9)_60%)]" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-950 to-transparent" />
       <div className="relative mx-auto w-full max-w-[1320px] px-5 py-24 md:px-8 md:py-32">
         {next ? (
-          <>
-            <p className="text-royal-200">{next.entrepriseNom} · {next.postes} poste{next.postes > 1 ? 's' : ''}</p>
-            <h2 id="dernier-appel" className="mt-3 max-w-4xl font-display text-[clamp(2.4rem,6vw,5.2rem)] font-semibold leading-[0.95]">Le dépôt pour « {next.titre} » ferme dans</h2>
+          <div className="max-w-[40rem]">
+            <p className="inline-flex items-center gap-2.5 text-signal">
+              <span className="relative flex size-2.5" aria-hidden>
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-signal opacity-70" />
+                <span className="relative inline-flex size-2.5 rounded-full bg-signal" />
+              </span>
+              Dernier appel
+            </p>
+            <h2 id="dernier-appel" className="mt-4 font-display text-[clamp(2.6rem,6vw,5.4rem)] font-semibold leading-[0.95]">
+              Le dépôt <span className="font-serif font-normal italic text-royal-200" style={{ letterSpacing: '-0.02em' }}>ferme dans</span>
+            </h2>
             <Countdown to={next.dateLimite} className="mt-8 text-white" />
-            <div className="mt-12 flex flex-wrap gap-3">
+            <Link href={`/concours/${next._id}`} className="group mt-10 block max-w-xl rounded-2xl bg-white/[.06] p-5 ring-1 ring-white/12 backdrop-blur-md transition hover:bg-white/10">
+              <span className="block text-sm text-mist">{next.entrepriseNom} · {next.postes} poste{next.postes > 1 ? 's' : ''}</span>
+              <span className="mt-1 block font-display text-xl font-semibold leading-snug md:text-2xl">{next.titre}</span>
+            </Link>
+            <div className="mt-8 flex flex-wrap gap-3">
               <Button href={`/postuler/${next._id}`} variant="light" size="lg">Déposer mon dossier <ArrowRight className="size-4" /></Button>
               <Button href={`/concours/${next._id}`} variant="ghost" size="lg" className="text-white ring-1 ring-white/25 hover:bg-white/10">Lire la fiche</Button>
             </div>
-          </>
+          </div>
         ) : (
           <>
             <h2 id="dernier-appel" className="max-w-3xl font-display text-[clamp(2.4rem,6vw,5.2rem)] font-semibold leading-[0.95]">Le prochain concours se prépare maintenant.</h2>

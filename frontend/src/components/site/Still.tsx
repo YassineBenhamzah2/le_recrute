@@ -15,6 +15,7 @@ export function Still({
   parallax = 0.18,
   className,
   priority,
+  flip,
 }: {
   src: string;
   mobile?: boolean;
@@ -22,6 +23,8 @@ export function Still({
   parallax?: number;
   className?: string;
   priority?: boolean;
+  /** miroir horizontal, pour placer le sujet du côté opposé au texte */
+  flip?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLDivElement>(null);
@@ -46,7 +49,7 @@ export function Still({
   return (
     <div ref={box} aria-hidden className={clsx('absolute inset-0 overflow-hidden', className)}>
       <div ref={img} className="absolute -inset-y-[12%] inset-x-0 will-change-transform">
-        <picture>
+        <picture className="block size-full" style={flip ? { transform: 'scaleX(-1)' } : undefined}>
           {mobile && <source media="(max-width: 760px)" srcSet={`${src}-m.jpg`} />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
