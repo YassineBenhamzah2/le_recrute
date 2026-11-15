@@ -14,6 +14,9 @@ import candidatureRoutes from './routes/candidatureRoutes.js';
 import offreRoutes from './routes/offreRoutes.js';
 import entrepriseRoutes from './routes/entrepriseRoutes.js';
 import uploadRoutes from './routes/uploadRoutes.js';
+import cmsRoutes from './routes/cmsRoutes.js';
+import formationRoutes from './routes/formationRoutes.js';
+import coursRoutes from './routes/coursRoutes.js';
 
 //Load the env variables
 dotenv.config();
@@ -35,6 +38,10 @@ app.use('/api/candidatures', candidatureRoutes);
 app.use('/api/offres', offreRoutes);
 app.use('/api/entreprises', entrepriseRoutes);
 app.use('/api/upload', uploadRoutes);
+// Modules ajoutés : CMS (contenu du site), TMS (formations présentielles), LMS (cours en ligne)
+app.use('/api/cms', cmsRoutes);
+app.use('/api/formations', formationRoutes);
+app.use('/api/cours', coursRoutes);
 
 if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
