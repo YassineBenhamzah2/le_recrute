@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { motion } from 'motion/react';
+import { clsx } from 'clsx';
 import { ArrowDown, ArrowRight } from 'lucide-react';
 import { Button, Countdown } from '@/components/ui';
 import { useReducedMotion } from '@/lib/hooks';
@@ -35,6 +36,9 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
   const video = useRef<HTMLVideoElement>(null);
   const film = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
+  const dawn = useRef<HTMLDivElement>(null);
+  const markers = useRef<(HTMLElement | null)[]>([]);
+  const chapters = useRef<HTMLDivElement>(null);
   const [hasVideo, setHasVideo] = useState(true);
   const bars = useRef<(HTMLSpanElement | null)[]>([]);
   const [chapter, setChapter] = useState(0);
@@ -64,9 +68,15 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
       const dim = Math.min(1, Math.max(0, (p - 0.1) / 0.25));
       if (film.current) {
         film.current.style.transform = `scale(${1 + p * 0.35})`;
-        film.current.style.opacity = String(1 - dim * 0.72);
+        film.current.style.opacity = String(1 - dim * 0.72 - win(p, 0.72, 2, 0.12) * 0.24);
       }
       if (scene.current) scene.current.style.opacity = String(dim);
+      if (dawn.current) dawn.current.style.opacity = String(win(p, 0.74, 2, 0.14));
+      if (chapters.current) {
+        const c = 1 - Math.min(1, Math.max(0, (p - 0.04) / 0.1));
+        chapters.current.style.opacity = String(c);
+        chapters.current.style.visibility = c < 0.01 ? 'hidden' : 'visible';
+      }
       if (product.current) {
         const v = win(p, 0.2, 0.8, 0.08);
         product.current.style.opacity = String(v);
@@ -120,8 +130,33 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
             <img src="/hero/parcours-poster.jpg" alt="" className="still-in absolute inset-y-0 left-0 h-full w-full object-cover md:left-[14%] md:[mask-image:linear-gradient(90deg,transparent,#000_18%)]" />
           )}
         </div>
+        {/* l'aube au point de fuite de la ligne (dernière phase) */}
+        <div ref={dawn} aria-hidden className="absolute inset-0 opacity-0">
+          <div className="absolute left-[58%] top-[38%] h-[46vh] w-[70vw] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(closest-side,rgba(255,176,32,.32),rgba(255,140,40,.1)_45%,transparent)] blur-2xl max-md:left-1/2 max-md:top-[22%]" />
+          <div className="absolute inset-x-0 top-[38%] h-px bg-[linear-gradient(90deg,transparent,rgba(255,200,120,.35)_45%,rgba(255,200,120,.35)_70%,transparent)] max-md:top-[22%]" />
+        </div>
+        {/* le classement, accroché à la ligne (exemple) */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 z-[1]">
+          {[
+            { q: 0.24, r: '1er', s: '81,20' },
+            { q: 0.52, r: '2e', s: '78,40' },
+            { q: 0.72, r: '3e', s: '76,60' },
+          ].map((m, i) => (
+            <span
+              key={m.r}
+              ref={(e) => { markers.current[i] = e; }}
+              data-q={m.q}
+              className="absolute left-0 top-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full bg-ink-900/70 py-1 pl-1.5 pr-3 text-xs text-white ring-1 ring-white/15 backdrop-blur-md will-change-transform"
+              style={{ opacity: 0 }}
+            >
+              <span className={clsx('grid size-5 place-items-center rounded-full text-[0.6rem] font-bold', i === 0 ? 'bg-signal text-ink-950' : 'bg-white/15')}>{i + 1}</span>
+              <span className="font-display font-semibold tnum">{m.s}</span>
+              <span className="text-white/55">/100</span>
+            </span>
+          ))}
+        </div>
         <div ref={scene} aria-hidden className="absolute inset-0 opacity-0 mix-blend-screen">
-          <HeroScene progressRef={progress} reduced={reduced} />
+          <HeroScene progressRef={progress} reduced={reduced} markers={markers} />
         </div>
         <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.35)_0%,rgba(3,6,26,.55)_50%,rgba(3,6,26,.85)_100%)] md:bg-[linear-gradient(90deg,rgba(3,6,26,.88)_0%,rgba(3,6,26,.5)_36%,rgba(3,6,26,0)_62%)]" />
         <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-ink-950 to-transparent" />
@@ -214,7 +249,7 @@ export function Hero({ next, openCount, orgs = [], tenant }: { next?: Offre; ope
               </Link>
             ) : <span />}
             {hasVideo && (
-              <div className="hidden w-[min(30rem,40vw)] lg:block" aria-hidden>
+              <div ref={chapters} className="hidden w-[min(30rem,40vw)] lg:block" aria-hidden>
                 <p key={chapter} className="word-in font-display text-lg font-semibold">
                   <span className="mr-2 text-royal-300 tnum">{chapter + 1}/4</span>{CHAPTERS[chapter].t}
                 </p>

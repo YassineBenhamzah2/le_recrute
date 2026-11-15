@@ -5,14 +5,18 @@ import * as THREE from 'three';
 /**
  * La scène du héros : chaque point est un dossier de candidature.
  * progress = 0 → nuée de dossiers en suspension (le dépôt).
- * progress = 1 → les mêmes points rangés en barres décroissantes (le classement au barème).
- * Les premiers rangs passent à l'ambre : les lauréats.
+ * progress = 1 → les mêmes points alignés en UNE seule ligne de lumière qui file vers l'horizon
+ *   (l'idée de la marque : des milliers de lumières qui s'alignent en une seule ligne).
+ *   Le rang = la place dans la file : la tête (les lauréats, ambre) touche l'horizon.
+ *   La file avance doucement : les dossiers circulent le long de la ligne.
  */
 const vert = /* glsl */ `
   uniform float uProgress;
   uniform float uTime;
   uniform float uPixelRatio;
   uniform float uSize;
+  uniform vec3 uFar;
+  uniform vec3 uNear;
   attribute vec3 aEnd;
   attribute vec3 aRand;
   attribute float aRank;
@@ -29,12 +33,19 @@ const vert = /* glsl */ `
   }
 
   void main() {
-    float stagger = aRand.x * 0.35 + aRank * 0.25;
-    float m = smoothstep(stagger, stagger + 0.55, uProgress);
+    float stagger = aRand.x * 0.22 + aRank * 0.18;
+    float m = smoothstep(stagger, stagger + 0.42, uProgress);
     vMix = m;
-    vRank = aRank;
+    // la file avance : chaque point glisse lentement vers l'horizon, puis reprend sa place en bout de file
+    float s = fract(aRank - uTime * 0.012 * m);
+    vRank = s;
+    float q = pow(s, 1.6); // plus dense vers la tête
+    vec3 axis = mix(uFar, uNear, q);
+    // épaisseur : un fil fin, un peu de halo autour
+    float ang = aRand.y * 6.2831;
+    float rad = (aRand.z * aRand.z) * 0.05 + step(0.985, aRand.x) * 0.06;
     vec3 start = swirl(position, uTime);
-    vec3 end = aEnd + vec3(0.0, sin(uTime * 1.3 + aRand.y * 6.0) * 0.004, 0.0);
+    vec3 end = axis + vec3(cos(ang) * rad, sin(ang) * rad * 0.6, 0.0);
     // un léger arc pendant le trajet : les dossiers « montent » vers leur rang
     vec3 mid = mix(start, end, 0.5) + vec3(0.0, 0.35 * (1.0 - aRank), 0.25);
     vec3 a = mix(start, mid, m);
@@ -42,9 +53,11 @@ const vert = /* glsl */ `
     vec3 p = mix(a, b, m);
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    float size = uSize * (0.6 + aRand.z * 0.8) * mix(1.0, 0.75, m);
-    gl_PointSize = size * uPixelRatio * (1.0 / -mv.z);
-    vAlpha = mix(0.3 + aRand.z * 0.55, 0.9, m);
+    float size = uSize * (0.6 + aRand.z * 0.8) * mix(1.0, 0.34, m);
+    gl_PointSize = max(mix(1.0, 2.2, m) * uPixelRatio, size * uPixelRatio * (1.0 / -mv.z));
+    // les points proches de la caméra restent doux (bokeh), la ligne lointaine est nette
+    float near = smoothstep(-3.0, 2.6, p.z);
+    vAlpha = mix(0.3 + aRand.z * 0.55, mix(0.95, 0.35, near), m);
   }
 `;
 const frag = /* glsl */ `
@@ -60,13 +73,14 @@ const frag = /* glsl */ `
     vec3 pale = vec3(0.78, 0.83, 1.0);
     vec3 amber = vec3(1.0, 0.69, 0.13);
     vec3 col = mix(royal, pale, smoothstep(0.15, 0.0, d));
-    float laureat = step(vRank, 0.12) * smoothstep(0.82, 1.0, uProgress);
+    // la tête de file passe à l'ambre : l'aube des lauréats
+    float laureat = smoothstep(0.16, 0.02, vRank) * smoothstep(0.7, 0.95, uProgress) * vMix;
     col = mix(col, amber, laureat);
     gl_FragColor = vec4(col, disc * vAlpha);
   }
 `;
 
-export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObject<number>; reduced: boolean }) {
+export function HeroScene({ progressRef, reduced, markers }: { progressRef: React.RefObject<number>; reduced: boolean; markers?: React.RefObject<(HTMLElement | null)[]> }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -95,25 +109,8 @@ export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObje
     const rand = new Float32Array(COUNT * 3);
     const rank = new Float32Array(COUNT);
 
-    // --- positions d'arrivée : 16 barres classées, la première est la plus longue
-    const ROWS = 16;
-    const weights = Array.from({ length: ROWS }, (_, i) => 1 - (i / ROWS) * 0.78 - (i === 0 ? 0 : 0.02));
-    const total = weights.reduce((a, b) => a + b, 0);
-    const width = small ? 3.1 : 3.9;
-    const rowGap = small ? 0.16 : 0.15;
-    const left = small ? -width / 2 : -0.55;
-    const top = ((ROWS - 1) * rowGap) / 2 + (small ? 0.55 : 0.25);
-    let k = 0;
-    for (let r = 0; r < ROWS; r++) {
-      const n = r === ROWS - 1 ? COUNT - k : Math.round((weights[r] / total) * COUNT);
-      for (let j = 0; j < n && k < COUNT; j++, k++) {
-        const u = Math.random();
-        end[k * 3] = left + u * width * weights[r];
-        end[k * 3 + 1] = top - r * rowGap + (Math.random() - 0.5) * 0.07;
-        end[k * 3 + 2] = (Math.random() - 0.5) * 0.08;
-        rank[k] = r / (ROWS - 1);
-      }
-    }
+    // --- rang de chaque point dans la file (la ligne elle-même est calculée dans le shader)
+    for (let k = 0; k < COUNT; k++) rank[k] = Math.random();
     for (let i = 0; i < COUNT; i++) {
       const th = Math.random() * Math.PI * 2;
       const ph = Math.acos(2 * Math.random() - 1);
@@ -136,10 +133,62 @@ export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObje
       uTime: { value: 0 },
       uPixelRatio: { value: dpr },
       uSize: { value: small ? 52 : 64 },
+      // la ligne : de l'horizon (loin, au-dessus du centre) jusque sous le bord bas de l'écran, à droite
+      // calés pour que le point de fuite tombe sur l'aube dessinée en CSS (58 % / 38 %, mobile 50 % / 22 %)
+      uFar: { value: new THREE.Vector3(small ? 0 : 3.3, small ? 7.8 : 3.1, -28) },
+      uNear: { value: new THREE.Vector3(small ? 0.6 : 1.1, small ? -3.6 : -2.9, 3.6) },
     };
     const mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     const points = new THREE.Points(geo, mat);
     scene.add(points);
+
+    // --- le fil de lumière : un ruban de l'horizon jusqu'au bord de l'écran (cœur net + halo large)
+    const ribbonVert = /* glsl */ `
+      attribute float aT;
+      attribute float aSide;
+      varying float vT;
+      varying float vSide;
+      void main() {
+        vT = aT; vSide = aSide;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`;
+    const ribbonFrag = /* glsl */ `
+      uniform float uOpacity;
+      uniform float uGlow;
+      varying float vT;
+      varying float vSide;
+      void main() {
+        float across = 1.0 - abs(vSide);
+        float core = pow(across, uGlow);
+        vec3 royal = vec3(0.36, 0.48, 1.0);
+        vec3 amber = vec3(1.0, 0.72, 0.3);
+        vec3 col = mix(amber, royal, smoothstep(0.0, 0.22, vT));
+        float fade = smoothstep(0.0, 0.03, vT) * (1.0 - smoothstep(0.8, 1.0, vT) * 0.6);
+        gl_FragColor = vec4(col, core * fade * uOpacity);
+      }`;
+    const SEG = 64;
+    const mkRibbon = (width: number, glow: number, alpha: number) => {
+      const far = uniforms.uFar.value, near = uniforms.uNear.value;
+      const pos: number[] = [], t: number[] = [], side: number[] = [], idx: number[] = [];
+      for (let i = 0; i <= SEG; i++) {
+        const u = i / SEG;
+        const q = Math.pow(u, 1.6);
+        const x = far.x + (near.x - far.x) * q, y = far.y + (near.y - far.y) * q, z = far.z + (near.z - far.z) * q;
+        pos.push(x - width, y, z, x + width, y, z);
+        t.push(q, q); side.push(-1, 1);
+        if (i < SEG) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('aT', new THREE.Float32BufferAttribute(t, 1));
+      g.setAttribute('aSide', new THREE.Float32BufferAttribute(side, 1));
+      g.setIndex(idx);
+      const m = new THREE.ShaderMaterial({ vertexShader: ribbonVert, fragmentShader: ribbonFrag, uniforms: { uOpacity: { value: 0 }, uGlow: { value: glow } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(g, m);
+      scene.add(mesh);
+      return { mesh, g, m, alpha };
+    };
+    const ribbons = [mkRibbon(0.012, 1.4, 0.95), mkRibbon(0.09, 3.0, 0.35)];
 
     const resize = () => {
       const w = el.clientWidth, h = el.clientHeight;
@@ -165,6 +214,7 @@ export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObje
     const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
     io.observe(el);
 
+    const v3 = new THREE.Vector3();
     let raf = 0;
     const timer = new THREE.Timer();
     let p = uniforms.uProgress.value;
@@ -182,6 +232,25 @@ export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObje
       const settle = 1 - p * 0.7;
       points.rotation.y = mouse.x * 0.22 * settle + Math.sin(t * 0.1) * 0.05 * settle;
       points.rotation.x = mouse.y * 0.12 * settle;
+      const lineIn = Math.min(1, Math.max(0, (p - 0.62) / 0.25));
+      // étiquettes du classement accrochées à la ligne (projetées en 2D)
+      const ms = markers?.current;
+      if (ms) {
+        const far = uniforms.uFar.value, near = uniforms.uNear.value;
+        ms.forEach((m, i) => {
+          if (!m) return;
+          const q = Number(m.dataset.q || 0);
+          v3.set(far.x + (near.x - far.x) * q, far.y + (near.y - far.y) * q, far.z + (near.z - far.z) * q).applyEuler(points.rotation).project(camera);
+          const x = (v3.x * 0.5 + 0.5) * el.clientWidth, y = (-v3.y * 0.5 + 0.5) * el.clientHeight;
+          const a = Math.min(1, Math.max(0, (p - 0.8 - i * 0.03) / 0.08));
+          m.style.transform = `translate3d(${x}px, ${y}px, 0) translate(14px, -50%) scale(${0.94 + a * 0.06})`;
+          m.style.opacity = String(a);
+        });
+      }
+      ribbons.forEach((r) => {
+        r.mesh.rotation.copy(points.rotation);
+        (r.m.uniforms.uOpacity.value as number) = lineIn * r.alpha * (0.9 + Math.sin(t * 1.4) * 0.1);
+      });
       renderer.render(scene, camera);
     };
     loop();
@@ -193,10 +262,11 @@ export function HeroScene({ progressRef, reduced }: { progressRef: React.RefObje
       window.removeEventListener('pointermove', onMove);
       geo.dispose();
       mat.dispose();
+      ribbons.forEach((r) => { r.g.dispose(); r.m.dispose(); });
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [progressRef, reduced]);
+  }, [progressRef, reduced, markers]);
 
   return <div ref={host} className="absolute inset-0" aria-hidden="true" />;
 }
