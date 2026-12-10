@@ -62,7 +62,7 @@ const OfficialReceiptPDF = forwardRef(({ candidature, userInfo }, ref) => {
       ? 'LRT'
       : 'REC');
 
-  const couleurPrimaire =
+  const rawCouleurPrimaire =
     entreprise.couleurPrimaire ||
     candidature.offre?.entrepriseCouleur ||
     (orgSigle === 'CIH'
@@ -76,6 +76,27 @@ const OfficialReceiptPDF = forwardRef(({ candidature, userInfo }, ref) => {
       : orgSigle === 'LRT'
       ? '#1D4ED8'
       : '#003366');
+
+  // Garantit un contraste lisible sur fond blanc (évite le jaune/pastel illisible à l'impression)
+  const ensureReadableColor = (hex) => {
+    if (!hex || typeof hex !== 'string') return '#003366';
+    const clean = hex.replace('#', '').trim();
+    if (!/^[0-9a-fA-F]{6}$/.test(clean)) return hex;
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    if (luminance > 0.55) {
+      const factor = 0.45;
+      const dr = Math.round(r * factor).toString(16).padStart(2, '0');
+      const dg = Math.round(g * factor).toString(16).padStart(2, '0');
+      const db = Math.round(b * factor).toString(16).padStart(2, '0');
+      return `#${dr}${dg}${db}`;
+    }
+    return `#${clean}`;
+  };
+
+  const couleurPrimaire = ensureReadableColor(rawCouleurPrimaire);
 
   const normSigle = (orgSigle || '').toUpperCase();
   const normNom = (displayOrgNom || '').toLowerCase();
@@ -303,29 +324,48 @@ const OfficialReceiptPDF = forwardRef(({ candidature, userInfo }, ref) => {
             <div className='receipt-doc-item'>
               <i className='fas fa-check-circle text-success me-2'></i>
               <div>
-                <strong>Copie certifiée de la CIN (CNIE)</strong>
-                <div className='receipt-doc-file'>{candidature.copieCNI || 'Releves_Notes_BENHAMZAH_6_Pages.pdf'}</div>
+                <strong>Copie certifiée de la CIN (Recto)</strong>
+                <div className='receipt-doc-file'>
+                  {(candidature.copieCNI || user.copieCNI) ? (candidature.copieCNI || user.copieCNI).split('/').pop() : 'Document joint et vérifié'}
+                </div>
               </div>
             </div>
+            {(candidature.copieCNIVerso || user.copieCNIVerso) && (
+              <div className='receipt-doc-item'>
+                <i className='fas fa-check-circle text-success me-2'></i>
+                <div>
+                  <strong>Copie certifiée de la CIN (Verso)</strong>
+                  <div className='receipt-doc-file'>
+                    {(candidature.copieCNIVerso || user.copieCNIVerso).split('/').pop()}
+                  </div>
+                </div>
+              </div>
+            )}
             <div className='receipt-doc-item'>
               <i className='fas fa-check-circle text-success me-2'></i>
               <div>
                 <strong>Copie certifiée conforme du Diplôme</strong>
-                <div className='receipt-doc-file'>{candidature.copieDiplomes || 'Releves_Notes_BENHAMZAH_6_Pages.pdf'}</div>
+                <div className='receipt-doc-file'>
+                  {candidature.copieDiplomes ? candidature.copieDiplomes.split('/').pop() : 'Document joint et vérifié'}
+                </div>
               </div>
             </div>
             <div className='receipt-doc-item'>
               <i className='fas fa-check-circle text-success me-2'></i>
               <div>
                 <strong>Relevés de notes universitaires certifiés</strong>
-                <div className='receipt-doc-file'>{candidature.releves || 'Releves_Notes_BENHAMZAH_6_Pages.pdf'}</div>
+                <div className='receipt-doc-file'>
+                  {candidature.releves ? candidature.releves.split('/').pop() : 'Document joint et vérifié'}
+                </div>
               </div>
             </div>
             <div className='receipt-doc-item'>
-              <i className='fas fa-check-circle text-success me-2'></i>
+              <i className={`fas ${candidature.attestationsTravail ? 'fa-check-circle text-success' : 'fa-minus-circle text-secondary'} me-2`}></i>
               <div>
                 <strong>Attestations de travail & justificatifs d'expérience</strong>
-                <div className='receipt-doc-file'>{candidature.attestationsTravail || 'Releves_Notes_BENHAMZAH_6_Pages.pdf'}</div>
+                <div className='receipt-doc-file'>
+                  {candidature.attestationsTravail ? candidature.attestationsTravail.split('/').pop() : 'Non fourni (facultatif)'}
+                </div>
               </div>
             </div>
           </div>

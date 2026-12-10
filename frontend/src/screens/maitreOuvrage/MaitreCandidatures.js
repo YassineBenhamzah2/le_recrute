@@ -5,9 +5,9 @@ import { Container, Row, Col, Card, Badge, Modal, Form, Button } from 'react-boo
 import { useToasts } from 'react-toast-notifications';
 import axios from 'axios';
 import moment from 'moment';
-import Pdf from 'react-to-pdf';
 import Spinner from '../../components/Spinner';
 import OfficialReceiptPDF from '../../components/OfficialReceiptPDF';
+import downloadReceiptPdf from '../../utils/downloadReceiptPdf';
 import { listCandidatures } from '../../actions/candidatureActions';
 import { listUsers, logout } from '../../actions/userActions';
 import { getFileUrl } from '../../utils/fileUrl';
@@ -1529,9 +1529,22 @@ const MaitreCandidatures = () => {
             </div>
           </Modal.Body>
           <Modal.Footer className='bg-dark text-white d-flex justify-content-between'>
-            <Button variant='outline-light' onClick={() => window.print()}>
-              <i className='fas fa-print me-1'></i> Imprimer
-            </Button>
+            <div className='d-flex gap-2'>
+              <Button variant='outline-light' onClick={() => window.print()}>
+                <i className='fas fa-print me-1'></i> Imprimer
+              </Button>
+              <Button
+                variant='primary'
+                onClick={() =>
+                  downloadReceiptPdf(
+                    printReceiptRef,
+                    `recepisse-officiel-${selectedReceipt.numeroDossier || selectedReceipt.candidatCni || 'candidat'}.pdf`
+                  )
+                }
+              >
+                <i className='fas fa-file-pdf me-1'></i> Télécharger PDF
+              </Button>
+            </div>
             <Button variant='secondary' onClick={() => setSelectedReceipt(null)}>
               Fermer
             </Button>

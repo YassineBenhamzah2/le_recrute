@@ -3,11 +3,11 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
 import { Link } from 'react-router-dom';
 import moment from 'moment';
-import Pdf from 'react-to-pdf';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import Spinner from '../components/Spinner';
 import OfficialReceiptPDF from '../components/OfficialReceiptPDF';
+import downloadReceiptPdf from '../utils/downloadReceiptPdf';
 import { getUserDetails, updateUserProfile } from '../actions/userActions';
 import { listMyCandidatures } from '../actions/candidatureActions';
 import { USER_UPDATE_PROFILE_RESET } from '../constants/userConstants';
@@ -224,18 +224,14 @@ const CandidatureCard = ({ candidature, userInfo, onPreviewReceipt }) => {
             <span>Aperçu Récépissé Officiel</span>
           </button>
 
-          <Pdf
-            targetRef={downloadRef}
-            filename={`recepisse-officiel-${numDossier}.pdf`}
-            options={{ orientation: 'portrait', unit: 'mm', format: 'a4' }}
+          <button
+            type='button'
+            className='btn-download-receipt'
+            onClick={() => downloadReceiptPdf(downloadRef, `recepisse-officiel-${numDossier}.pdf`)}
           >
-            {({ toPdf }) => (
-              <button type='button' className='btn-download-receipt' onClick={toPdf}>
-                <i className='fas fa-file-pdf'></i>
-                <span>Télécharger PDF</span>
-              </button>
-            )}
-          </Pdf>
+            <i className='fas fa-file-pdf'></i>
+            <span>Télécharger PDF</span>
+          </button>
         </div>
       </div>
 

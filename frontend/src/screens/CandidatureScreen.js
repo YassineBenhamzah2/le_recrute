@@ -8,11 +8,11 @@ import PostulationSteps from '../components/PostulationSteps';
 import { useNavigate } from 'react-router';
 import { Link } from 'react-router-dom';
 import Spinner from '../components/Spinner';
-import Pdf from 'react-to-pdf';
 import { useParams } from 'react-router';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import OfficialReceiptPDF from '../components/OfficialReceiptPDF';
+import downloadReceiptPdf from '../utils/downloadReceiptPdf';
 
 const CandidatureScreen = () => {
   const ref = React.createRef();
@@ -103,28 +103,20 @@ const CandidatureScreen = () => {
                   <i className='fas fa-print me-1'></i> Imprimer
                 </Button>
 
-                <Pdf
-                  targetRef={ref}
-                  filename={receiptFileName}
-                  options={options}
+                <Button
+                  onClick={() => downloadReceiptPdf(ref, receiptFileName)}
+                  variant='primary'
+                  className='px-4 py-2 shadow-sm'
+                  style={{
+                    borderRadius: '6px',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                    backgroundColor: '#003366',
+                    borderColor: '#003366',
+                  }}
                 >
-                  {({ toPdf }) => (
-                    <Button
-                      onClick={toPdf}
-                      variant='primary'
-                      className='px-4 py-2 shadow-sm'
-                      style={{
-                        borderRadius: '6px',
-                        fontWeight: '700',
-                        fontSize: '13px',
-                        backgroundColor: '#003366',
-                        borderColor: '#003366',
-                      }}
-                    >
-                      <i className='fas fa-file-pdf me-2'></i> Télécharger PDF
-                    </Button>
-                  )}
-                </Pdf>
+                  <i className='fas fa-file-pdf me-2'></i> Télécharger PDF
+                </Button>
               </div>
             </div>
 
