@@ -1102,17 +1102,10 @@ const HomeScreen = () => {
             <div className='xr-fact-corner xr-corner-tl'></div>
             <div className='xr-fact-corner xr-corner-br'></div>
             <div className='xr-fact-header'>
-              <span className='xr-fact-badge' style={{ borderColor: 'rgba(0, 217, 245, 0.4)', color: '#00d9f5' }}>
-                <span className='xr-pulse-dot' style={{ background: '#00d9f5' }}></span> ZÉRO FRAUDE
+              <span className='xr-fact-badge xr-badge-cyan'>
+                <span className='xr-pulse-dot' style={{ background: 'var(--xr-cyan)' }}></span> ZÉRO FRAUDE
               </span>
-              <div
-                className='xr-fact-icon-box'
-                style={{
-                  background: 'rgba(0, 217, 245, 0.1)',
-                  borderColor: 'rgba(0, 217, 245, 0.3)',
-                  color: '#00d9f5',
-                }}
-              >
+              <div className='xr-fact-icon-box xr-icon-cyan'>
                 <i className='fas fa-user-shield'></i>
               </div>
             </div>
@@ -1145,17 +1138,10 @@ const HomeScreen = () => {
             <div className='xr-fact-corner xr-corner-tl'></div>
             <div className='xr-fact-corner xr-corner-br'></div>
             <div className='xr-fact-header'>
-              <span className='xr-fact-badge' style={{ borderColor: 'rgba(255, 209, 102, 0.4)', color: '#ffd166' }}>
-                <span className='xr-pulse-dot' style={{ background: '#ffd166' }}></span> TRANSPARENCE
+              <span className='xr-fact-badge xr-badge-gold'>
+                <span className='xr-pulse-dot' style={{ background: 'var(--xr-gold)' }}></span> TRANSPARENCE
               </span>
-              <div
-                className='xr-fact-icon-box'
-                style={{
-                  background: 'rgba(255, 209, 102, 0.1)',
-                  borderColor: 'rgba(255, 209, 102, 0.3)',
-                  color: '#ffd166',
-                }}
-              >
+              <div className='xr-fact-icon-box xr-icon-gold'>
                 <i className='fas fa-balance-scale'></i>
               </div>
             </div>
@@ -1643,7 +1629,7 @@ const HomeScreen = () => {
               {/* Highlighted Option Poste Actuel Card */}
               <div className='xr-sim-option-card'>
                 <div className='d-flex align-items-center justify-content-between mb-2'>
-                  <span className='fw-bold text-white small d-flex align-items-center gap-2'>
+                  <span className='fw-bold small d-flex align-items-center gap-2' style={{ color: 'var(--xr-fg)' }}>
                     <i className='fas fa-briefcase text-success'></i>
                     Option "Toujours en poste" Active
                   </span>
@@ -1806,7 +1792,7 @@ const HomeScreen = () => {
                 <div className='xr-espace-icon'>
                   <i className='fas fa-balance-scale'></i>
                 </div>
-                <span className='xr-espace-pill' style={{ borderColor: 'rgba(0, 217, 245, 0.4)', color: '#00d9f5' }}>
+                <span className='xr-espace-pill xr-pill-cyan'>
                   DOUBLE-AVEUGLE
                 </span>
               </div>
@@ -1833,7 +1819,7 @@ const HomeScreen = () => {
                 <div className='xr-espace-icon'>
                   <i className='fas fa-building'></i>
                 </div>
-                <span className='xr-espace-pill' style={{ borderColor: 'rgba(255, 209, 102, 0.4)', color: '#ffd166' }}>
+                <span className='xr-espace-pill xr-pill-gold'>
                   MULTI-ÉTABLISSEMENTS
                 </span>
               </div>
@@ -1860,7 +1846,7 @@ const HomeScreen = () => {
                 <div className='xr-espace-icon'>
                   <i className='fas fa-shield-alt'></i>
                 </div>
-                <span className='xr-espace-pill' style={{ borderColor: 'rgba(167, 139, 250, 0.4)', color: '#a78bfa' }}>
+                <span className='xr-espace-pill xr-pill-violet'>
                   LOI 09-08 CNDP
                 </span>
               </div>
@@ -1937,7 +1923,7 @@ const HomeScreen = () => {
                   <i className='fas fa-certificate'></i>
                 </div>
                 <div>
-                  <h5 className='text-white mb-1' style={{ fontFamily: 'var(--font-serif)', fontSize: '20px' }}>
+                  <h5 className='mb-1' style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', color: 'var(--xr-fg)' }}>
                     Sceau de Sécurité Cryptographique
                   </h5>
                   <span className='text-muted small'>Horodatage Certifié Conforme CNDP &amp; EHC</span>
@@ -1990,7 +1976,7 @@ const HomeScreen = () => {
                 <div className='d-flex align-items-center gap-3 mb-2'>
                   <i className='fas fa-headset text-success' style={{ fontSize: '24px' }}></i>
                   <div>
-                    <strong className='text-white d-block'>Besoin d'assistance ?</strong>
+                    <strong className='d-block' style={{ color: 'var(--xr-fg)' }}>Besoin d'assistance ?</strong>
                     <span className='text-muted small'>Cellule Support Concours EHC</span>
                   </div>
                 </div>
