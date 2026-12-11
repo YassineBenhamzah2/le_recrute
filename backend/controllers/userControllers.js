@@ -218,9 +218,9 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     user.adresse = req.body.adresse || user.adresse;
     user.ville = req.body.ville || user.ville;
     user.codePostale = req.body.codePostale || user.codePostale;
-    user.isAdmin = req.body.isAdmin || user.isAdmin;
-    user.isController = req.body.isController || user.isController;
-    user.isMaitreOuvrage = req.body.isMaitreOuvrage || user.isMaitreOuvrage;
+    if (req.body.isAdmin !== undefined) user.isAdmin = Boolean(req.body.isAdmin);
+    if (req.body.isController !== undefined) user.isController = Boolean(req.body.isController);
+    if (req.body.isMaitreOuvrage !== undefined) user.isMaitreOuvrage = Boolean(req.body.isMaitreOuvrage);
     if (req.body.mdp) {
       user.mdp = req.body.mdp;
     }
@@ -303,9 +303,9 @@ const updateUser = asyncHandler(async (req, res) => {
     user.adresse = req.body.adresse || user.adresse;
     user.ville = req.body.ville || user.ville;
     user.codePostale = req.body.codePostale || user.codePostale;
-    user.isAdmin = req.body.isAdmin || user.isAdmin;
-    user.isController = req.body.isController || user.isController;
-    user.isMaitreOuvrage = req.body.isMaitreOuvrage || user.isMaitreOuvrage;
+    if (req.body.isAdmin !== undefined) user.isAdmin = Boolean(req.body.isAdmin);
+    if (req.body.isController !== undefined) user.isController = Boolean(req.body.isController);
+    if (req.body.isMaitreOuvrage !== undefined) user.isMaitreOuvrage = Boolean(req.body.isMaitreOuvrage);
 
     const updatedUser = await user.save();
 

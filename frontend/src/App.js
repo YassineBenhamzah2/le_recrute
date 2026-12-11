@@ -7,6 +7,7 @@ import AdminDashboardScreen from './screens/admin/AdminDashboardScreen';
 import AdminUtilisateursScreen from './screens/admin/AdminUtilisateursScreen';
 import AdminOffresScreen from './screens/admin/AdminOffresScreen';
 import AdminEntreprisesScreen from './screens/admin/AdminEntreprisesScreen';
+import AdminControlleursScreen from './screens/admin/AdminControlleursScreen';
 import CandidatureScreen from './screens/CandidatureScreen';
 import CandidaturesDiplomesScreen from './screens/controlleurs/CandidaturesDiplomesScreen';
 import CandidaturesExperiencesScreen from './screens/controlleurs/CandidaturesExperiencesScreen';
@@ -111,6 +112,14 @@ const App = () => {
                 </ProtectedRoute>
               }
             />
+            <Route
+              path='/admin/controlleurs'
+              element={
+                <ProtectedRoute allowedRoles={['admin']}>
+                  <AdminControlleursScreen />
+                </ProtectedRoute>
+              }
+            />
 
             {/* ESPACE CONTRÔLEURS EHC (STRICTEMENT RÉSERVÉ AUX CONTRÔLEURS) */}
             <Route
@@ -187,6 +196,7 @@ const App = () => {
                 </ProtectedRoute>
               }
             />
+            <Route path='*' element={<Navigate to='/' replace />} />
           </Routes>
         </ErrorBoundary>
       </ToastProvider>
