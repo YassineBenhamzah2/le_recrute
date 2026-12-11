@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import { ToastProvider } from 'react-toast-notifications';
 import ABBSreen from './screens/ABBSreen';
 import AboutUsScreen from './screens/AboutUsScreen';
@@ -50,6 +50,7 @@ const App = () => {
               }
               exact
             />
+            <Route path='/profil' element={<Navigate to='/profile' replace />} />
             <Route path='/al-barid-bank' element={<ABBSreen />} exact />
             <Route
               path='/poste/:poste/informations-personnelles'

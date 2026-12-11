@@ -920,13 +920,21 @@ const HomeScreen = () => {
           </button>
           {userInfo ? (
             <div className='d-flex align-items-center gap-2'>
-              {userInfo.isAdministrateur ? (
+              {userInfo.isAdmin || userInfo.isAdministrateur ? (
                 <button
-                  onClick={() => navigate('/administrateur/candidatures')}
+                  onClick={() => navigate('/admin/dashboard')}
                   className='xr-btn xr-btn-outline'
                   style={{ minHeight: '38px', padding: '0 16px', fontSize: '10px' }}
                 >
                   <i className='fas fa-shield-alt me-1 text-warning'></i> Admin Central
+                </button>
+              ) : userInfo.isController || userInfo.isControlleur || userInfo.isControleur1 || userInfo.isControleur2 ? (
+                <button
+                  onClick={() => navigate('/controlleurs/dashboard')}
+                  className='xr-btn xr-btn-outline'
+                  style={{ minHeight: '38px', padding: '0 16px', fontSize: '10px' }}
+                >
+                  <i className='fas fa-clipboard-check me-1 text-info'></i> Espace Contrôle
                 </button>
               ) : userInfo.isMaitreOuvrage ? (
                 <button
@@ -938,7 +946,7 @@ const HomeScreen = () => {
                 </button>
               ) : (
                 <button
-                  onClick={() => navigate('/profil')}
+                  onClick={() => navigate('/profile')}
                   className='xr-btn xr-btn-outline'
                   style={{ minHeight: '38px', padding: '0 16px', fontSize: '10px' }}
                 >
