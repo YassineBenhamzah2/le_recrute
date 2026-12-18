@@ -34,10 +34,10 @@ echo 'limit_req_zone $binary_remote_addr zone=recrut_login:10m rate=5r/m;' > /et
 grep -q recrut_login "$F" || sed -i '0,/location \/api\/\? *{/s//location = \/api\/users\/login { limit_req zone=recrut_login burst=10 nodelay; limit_req_status 429; proxy_pass http:\/\/127.0.0.1:5002; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; }\n    &/' "$F"
 # ^~ : /uploads/*.png ne doit pas tomber dans le bloc de cache des images statiques
 grep -q no-referrer "$F" || sed -i '0,/location \/uploads\/\? *{/s//location ^~ \/uploads\/ { access_log off; add_header Referrer-Policy "no-referrer" always;/' "$F"
-# Frontend Next.js : quand il est compilé ET que Méritia répond sur :3000 (quel que soit l'utilisateur pm2),
+# Frontend Next.js : quand il est compilé ET que Recruteo répond sur :3000 (quel que soit l'utilisateur pm2),
 # nginx lui passe le site
 # (au lieu de l'ancien build React statique). Avant cela, rien ne change : pas de 502 pendant le build.
-if [ -f frontend/next.config.ts ] && [ -d frontend/.next ] && curl -s --max-time 5 http://127.0.0.1:3000/ | grep -q 'ritia' && grep -q 'try_files' "$F"; then
+if [ -f frontend/next.config.ts ] && [ -d frontend/.next ] && curl -s --max-time 5 http://127.0.0.1:3000/ | grep -qiE 'ritia|recruteo' && grep -q 'try_files' "$F"; then
   perl -0pi -e 's/location \/ \{\s*try_files[^}]*\}/location \/ { proxy_pass http:\/\/127.0.0.1:3000; proxy_http_version 1.1; proxy_set_header Host \$host; proxy_set_header X-Real-IP \$remote_addr; proxy_set_header X-Forwarded-Proto \$scheme; proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection "upgrade"; }/g; s/\n[ \t]*location ~\* \\\.\(js\|css[^}]*\}//g' "$F"
   echo "OK site servi par Next.js (port 3000) au lieu de frontend/build"
 fi
