@@ -1,5 +1,6 @@
 'use client';
 import { use, useEffect, useState } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { motion } from 'motion/react';
@@ -13,7 +14,7 @@ import { fmtDate } from '@/lib/format';
 import { MANQUE_LABEL, MOTIF_LABEL, PHASE_LABEL, PHASE_TONE, phaseOf, steps } from '@/lib/status';
 import type { Candidature, Entreprise, Offre, User } from '@/lib/types';
 
-export default function CandidatureDetail({ params }: { params: Promise<{ id: string }> }) {
+function CandidatureDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: c, loading } = useApi<Candidature>(`/api/candidatures/${id}`, [id]);
   const [qr, setQr] = useState('');
@@ -124,3 +125,5 @@ export default function CandidatureDetail({ params }: { params: Promise<{ id: st
     </div>
   );
 }
+
+export default withRouteParams(CandidatureDetail, '/espace/candidatures/[id]');

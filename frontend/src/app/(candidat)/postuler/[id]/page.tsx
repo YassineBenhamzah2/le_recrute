@@ -1,5 +1,6 @@
 'use client';
 import { use, useEffect, useMemo, useState } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'motion/react';
@@ -43,7 +44,7 @@ function gradeFields(d: Draft): [keyof Draft, string][] {
 }
 const num = (v: string) => (v === '' ? 0 : Number(String(v).replace(',', '.')) || 0);
 
-export default function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
+function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const toast = useToast();
@@ -267,3 +268,5 @@ export default function PostulerPage({ params }: { params: Promise<{ id: string 
     </div>
   );
 }
+
+export default withRouteParams(PostulerPage, '/postuler/[id]');

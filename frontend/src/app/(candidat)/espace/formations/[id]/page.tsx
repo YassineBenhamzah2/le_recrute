@@ -1,5 +1,6 @@
 'use client';
 import { use, useEffect, useState } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 import { ArrowLeft, ArrowRight, Award, Check, CheckCircle2, FileText, ListChecks, PlayCircle, Type } from 'lucide-react';
@@ -11,7 +12,7 @@ import { coursPourcentage, type Cours, type Progression } from '@/lib/modules';
 type QuizResult = { score: number; bonnes: number; total: number; seuil: number; reussi: boolean; progression: Progression };
 const ICON = { texte: Type, video: PlayCircle, pdf: FileText };
 
-export default function CoursPlayer({ params }: { params: Promise<{ id: string }> }) {
+function CoursPlayer({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: c, loading, error } = useApi<Cours>(`/api/cours/${id}`, [id]);
   const prog = useApi<Progression>(`/api/cours/${id}/progression`, [id]);
@@ -186,3 +187,5 @@ export default function CoursPlayer({ params }: { params: Promise<{ id: string }
     </>
   );
 }
+
+export default withRouteParams(CoursPlayer, '/espace/formations/[id]');

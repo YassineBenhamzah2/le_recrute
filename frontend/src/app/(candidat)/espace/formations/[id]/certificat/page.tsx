@@ -1,5 +1,6 @@
 'use client';
 import { use } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Certificate } from '@/components/app/Certificate';
@@ -9,7 +10,7 @@ import { useApi } from '@/lib/hooks';
 import type { Cours, Progression } from '@/lib/modules';
 import type { Entreprise } from '@/lib/types';
 
-export default function Certificat({ params }: { params: Promise<{ id: string }> }) {
+function Certificat({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { user } = useAuth();
   const c = useApi<Cours>(`/api/cours/${id}`, [id]);
@@ -33,3 +34,5 @@ export default function Certificat({ params }: { params: Promise<{ id: string }>
     </>
   );
 }
+
+export default withRouteParams(Certificat, '/espace/formations/[id]/certificat');

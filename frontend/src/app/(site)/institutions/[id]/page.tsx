@@ -1,5 +1,6 @@
 'use client';
 import { use, useMemo, useState } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ExternalLink, MapPin, Search } from 'lucide-react';
 import { SiteHeader } from '@/components/site/SiteHeader';
@@ -20,7 +21,7 @@ const STEPS = [
 /**
  * L'espace recrutement d'une institution : sa page, à ses couleurs, avec ses seuls concours.
  */
-export default function InstitutionPage({ params }: { params: Promise<{ id: string }> }) {
+function InstitutionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { entreprises, all, loading, tenant } = usePublicData();
   const [tab, setTab] = useState<'open' | 'closed'>('open');
@@ -167,3 +168,5 @@ export default function InstitutionPage({ params }: { params: Promise<{ id: stri
     </div>
   );
 }
+
+export default withRouteParams(InstitutionPage, '/institutions/[id]');

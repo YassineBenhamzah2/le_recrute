@@ -25,20 +25,33 @@ fi
 echo "📦 [2/5] Installation des dépendances Backend..."
 npm install --production=false
 
-# 3. Installation et Build du Frontend React
-echo "⚛️ [3/5] Compilation du Frontend React..."
+# 3. Installation et Build du Frontend
 cd frontend
 npm install --legacy-peer-deps
-npm run build
+if [ -f next.config.ts ]; then
+    # Next.js exporté en fichiers statiques, puis mis à la place de frontend/build : c'est le
+    # dossier que nginx sert déjà (try_files … /index.html), donc aucun changement nginx ni sudo.
+    echo "⚛️ [3/5] Compilation du Frontend Next.js (site statique)..."
+    npm run build:static
+    rm -rf build.new build.old
+    cp -a out build.new
+    if [ -d build ]; then mv build build.old; fi
+    mv build.new build
+    echo "✅ Nouveau site en place dans frontend/build (version précédente : frontend/build.old)."
+else
+    echo "⚛️ [3/5] Compilation du Frontend React..."
+    npm run build
+fi
 cd ..
 
 # 4. Redémarrage de l'application via PM2 ou Docker
 echo "🔄 [4/5] Redémarrage des services..."
 if command -v pm2 &> /dev/null && [ -f ecosystem.config.cjs ] && [ -f frontend/next.config.ts ]; then
-    # Frontend Next.js : backend (5002) + frontend (3000) sous PM2
+    # Le site est statique (servi par nginx) : seul le backend tourne sous PM2.
+    pm2 delete recrutement-front >/dev/null 2>&1 || true
     pm2 startOrReload ecosystem.config.cjs --update-env
     pm2 save
-    echo "✅ Backend et frontend redémarrés sous PM2."
+    echo "✅ Backend redémarré sous PM2."
 elif command -v pm2 &> /dev/null; then
     if pm2 list | grep -q "recrutement"; then
         pm2 restart recrutement --update-env

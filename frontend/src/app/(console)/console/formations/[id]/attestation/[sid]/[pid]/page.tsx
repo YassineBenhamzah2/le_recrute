@@ -1,5 +1,6 @@
 'use client';
 import { use } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import { Certificate } from '@/components/app/Certificate';
@@ -8,7 +9,7 @@ import { useApi } from '@/lib/hooks';
 import type { Formation } from '@/lib/modules';
 import type { Entreprise } from '@/lib/types';
 
-export default function Attestation({ params }: { params: Promise<{ id: string; sid: string; pid: string }> }) {
+function Attestation({ params }: { params: Promise<{ id: string; sid: string; pid: string }> }) {
   const { id, sid, pid } = use(params);
   const { data: f, loading } = useApi<Formation>(`/api/formations/${id}`, [id]);
   if (loading) return <Spinner />;
@@ -32,3 +33,5 @@ export default function Attestation({ params }: { params: Promise<{ id: string; 
     </>
   );
 }
+
+export default withRouteParams(Attestation, '/console/formations/[id]/attestation/[sid]/[pid]');

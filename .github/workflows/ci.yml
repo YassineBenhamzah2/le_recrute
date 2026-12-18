@@ -44,6 +44,12 @@ jobs:
           cd frontend
           CI=false npm run build
 
+      - name: 🗂️ Build static site (ce que le VPS sert)
+        run: |
+          cd frontend
+          CI=false npm run build:static
+          test -f out/index.html && test -f out/_accueil.html && test -f out/concours/_/index.html
+
       - name: 🐚 Check deploy scripts (bash -n + shellcheck)
         run: |
           bash -n deploy.sh scripts/*.sh

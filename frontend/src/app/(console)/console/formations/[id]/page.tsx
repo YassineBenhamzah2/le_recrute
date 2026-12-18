@@ -1,5 +1,6 @@
 'use client';
 import { use, useState } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { clsx } from 'clsx';
@@ -15,7 +16,7 @@ const dt = (s: string) => new Date(s).toLocaleString('fr-FR', { weekday: 'long',
 const hm = (s: string) => new Date(s).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const local = (d: Date) => { const x = new Date(d); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); };
 
-export default function FormationDetail({ params }: { params: Promise<{ id: string }> }) {
+function FormationDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const toast = useToast();
@@ -168,3 +169,5 @@ function SessionCard({ f, s, run }: { f: Formation; s: SessionFormation; run: (p
     </section>
   );
 }
+
+export default withRouteParams(FormationDetail, '/console/formations/[id]');

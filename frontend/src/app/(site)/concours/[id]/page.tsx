@@ -1,5 +1,6 @@
 'use client';
 import { use, useMemo } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { ArrowLeft, ArrowRight, Calculator, CalendarClock, Download, FileText, GraduationCap, MapPin, Users } from 'lucide-react';
 import { SiteHeader } from '@/components/site/SiteHeader';
@@ -19,7 +20,7 @@ const PIECES = [
   ['Attestations de travail', 'Pour chaque expérience déclarée'],
 ];
 
-export default function ConcoursDetail({ params }: { params: Promise<{ id: string }> }) {
+function ConcoursDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const { data: o, loading, error } = useApi<Offre>(`/api/offres/${encodeURIComponent(id)}`, [id]);
   const { user, role } = useAuth();
@@ -148,3 +149,5 @@ export default function ConcoursDetail({ params }: { params: Promise<{ id: strin
     </>
   );
 }
+
+export default withRouteParams(ConcoursDetail, '/concours/[id]');

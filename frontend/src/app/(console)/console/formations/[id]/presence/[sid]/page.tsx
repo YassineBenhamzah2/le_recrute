@@ -1,5 +1,6 @@
 'use client';
 import { use } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { OrgLogo } from '@/components/site/OrgLogo';
@@ -9,7 +10,7 @@ import type { Formation } from '@/lib/modules';
 import type { Entreprise } from '@/lib/types';
 
 /** Feuille d'émargement à imprimer pour la session (nom, email, signature). */
-export default function Presence({ params }: { params: Promise<{ id: string; sid: string }> }) {
+function Presence({ params }: { params: Promise<{ id: string; sid: string }> }) {
   const { id, sid } = use(params);
   const { data: f, loading } = useApi<Formation>(`/api/formations/${id}`, [id]);
   if (loading) return <Spinner />;
@@ -53,3 +54,5 @@ export default function Presence({ params }: { params: Promise<{ id: string; sid
     </>
   );
 }
+
+export default withRouteParams(Presence, '/console/formations/[id]/presence/[sid]');

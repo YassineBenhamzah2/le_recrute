@@ -1,5 +1,6 @@
 'use client';
 import { use, useEffect, useRef, useState } from 'react';
+import { withRouteParams } from '@/lib/route-params';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { clsx } from 'clsx';
@@ -20,7 +21,7 @@ const TYPES: { v: Lecon['type']; label: string; icon: typeof Type }[] = [
   { v: 'pdf', label: 'PDF', icon: FileText },
 ];
 
-export default function CoursEditor({ params }: { params: Promise<{ id: string }> }) {
+function CoursEditor({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const router = useRouter();
   const toast = useToast();
@@ -239,3 +240,5 @@ function Uploader({ kind, value, onChange }: { kind: 'image' | 'video' | 'pdf'; 
     </div>
   );
 }
+
+export default withRouteParams(CoursEditor, '/console/cours/[id]');
