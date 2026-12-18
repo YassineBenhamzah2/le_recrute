@@ -37,6 +37,9 @@ if [ -f next.config.ts ]; then
     cp -a out build.new
     if [ -d build ]; then mv build build.old; fi
     mv build.new build
+    # Un navigateur qui a gardé une ancienne page en cache demande encore ses anciens fichiers
+    # _next/static : on les garde, sinon cette page s'afficherait cassée.
+    if [ -d build.old/_next/static ]; then cp -an build.old/_next/static/. build/_next/static/ 2>/dev/null || true; fi
     echo "✅ Nouveau site en place dans frontend/build (version précédente : frontend/build.old)."
 else
     echo "⚛️ [3/5] Compilation du Frontend React..."

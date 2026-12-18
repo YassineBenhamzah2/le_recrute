@@ -80,23 +80,38 @@ jobs:
             git checkout -f -B ${{ github.ref_name }} FETCH_HEAD
             git pull origin ${{ github.ref_name }}
 
-            # Root directement, sinon sudo sans mot de passe (sudo -n échoue au lieu de bloquer)
-            SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+            # Root directement, sinon sudo sans mot de passe (sudo -n échoue au lieu de bloquer).
+            # Sans l'un ni l'autre, le réglage nginx (limite de login, /uploads) est laissé tel quel :
+            # il se fait une fois à la main (sudo bash scripts/vps-fix-rapide.sh), le déploiement n'en a pas besoin.
+            SUDO=""; CAN_ROOT=1
+            if [ "$(id -u)" != 0 ]; then
+              if sudo -n true 2>/dev/null; then SUDO="sudo -n"; else CAN_ROOT=0; fi
+            fi
 
-            echo "🔐 [3/5] Sécurité serveur : JWT_SECRET, limite de login, /uploads..."
-            if [ -f scripts/vps-fix-rapide.sh ]; then
+            echo "🔐 [3/5] Sécurité serveur : JWT_SECRET, NODE_ENV..."
+            if [ -f scripts/ensure-env.sh ]; then bash scripts/ensure-env.sh; fi
+            if [ "$CAN_ROOT" = 1 ] && [ -f scripts/vps-fix-rapide.sh ]; then
+              echo "🔐 Limite de login et /uploads dans nginx..."
               $SUDO env SKIP_PM2=1 bash scripts/vps-fix-rapide.sh \
                 || echo "::warning::vps-fix-rapide.sh a signalé un problème (voir le journal ci-dessus) ; nginx a été laissé dans son état précédent."
+            else
+              echo "ℹ️ Pas de droits root pour $(id -un) : nginx n'est pas modifié (le site est servi depuis frontend/build)."
             fi
 
             echo "⚙️ [4/5] Exécution du script de déploiement..."
             chmod +x deploy.sh 2>/dev/null || true
             ./deploy.sh
 
-            # Second passage : bascule nginx vers Next.js une fois le frontend compilé et lancé, puis test du login
-            if [ -f scripts/vps-fix-rapide.sh ]; then
-              $SUDO env SKIP_PM2=1 bash scripts/vps-fix-rapide.sh \
-                || echo "::warning::vérification post-déploiement en échec (voir le journal)."
-            fi
+            # Vérification post-déploiement, sans root : le site statique est en place et le backend répond.
+            echo "🔎 Vérification post-déploiement..."
+            [ -s frontend/build/index.html ] || { echo "::error::frontend/build/index.html absent après le déploiement."; exit 1; }
+            OK=0
+            for _ in $(seq 1 10); do
+              CODE=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:5002/ || true)
+              if [ -n "$CODE" ] && [ "$CODE" != "000" ]; then OK=1; break; fi
+              sleep 2
+            done
+            [ "$OK" = 1 ] || { echo "::error::le backend ne répond pas sur 127.0.0.1:5002 après le déploiement."; exit 1; }
+            echo "✅ Site statique en place et backend joignable (HTTP $CODE)."
 
             echo "🎉 [5/5] Déploiement achevé avec succès sur le VPS !"

@@ -3,18 +3,8 @@
 cd /var/www/recrutement-ccp 2>/dev/null || cd /var/www/ehc_website/recrutement-ccp || { echo "ERREUR: dossier de l'application introuvable"; exit 1; }
 echo "Application : $(pwd)"
 
-# 1. Secret JWT : le backend lit .env puis backend/.env ; on garde un secret existant où qu'il soit
-touch .env; cp .env .env.bak; [ -f backend/.env ] && cp backend/.env backend/.env.bak
-sed -i -e '$a\' .env
-if grep -qsE '^JWT_SECRET=.{16,}' .env backend/.env; then
-  echo "OK JWT_SECRET deja present ($(grep -lsE '^JWT_SECRET=.{16,}' .env backend/.env | head -1)) : conserve"
-else
-  sed -i '/^JWT_SECRET=/d' .env; [ -f backend/.env ] && sed -i '/^JWT_SECRET=/d' backend/.env
-  echo "JWT_SECRET=$(openssl rand -hex 32)" >> .env
-  echo "OK JWT_SECRET genere dans .env (les utilisateurs se reconnecteront une fois)"
-fi
-grep -q '^NODE_ENV=' .env && sed -i 's/^NODE_ENV=.*/NODE_ENV=production/' .env || echo "NODE_ENV=production" >> .env
-chmod 600 .env; [ -f backend/.env ] && chmod 600 backend/.env
+# 1. Secret JWT et NODE_ENV (sans root, partagé avec le pipeline CD)
+APP_DIR="$(pwd)" bash "$(dirname "$0")/ensure-env.sh"
 
 # 2. PM2 (aussi s'il est installé via nvm, hors du PATH de sudo)
 #    SKIP_PM2=1 : appelé par le pipeline CD, c'est deploy.sh qui redémarre les processus
