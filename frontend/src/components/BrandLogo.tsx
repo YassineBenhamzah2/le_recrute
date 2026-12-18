@@ -5,7 +5,7 @@ import { OrgLogo } from './site/OrgLogo';
 import { useTenant } from '@/lib/tenant';
 
 /**
- * La marque affichée partout : Méritia en mode portail national,
+ * La marque affichée partout : Recruteo en mode portail national,
  * le logo de l'institution cliente en mode « une seule institution ».
  */
 export function BrandLogo({ dark = false, size = 34, className }: { dark?: boolean; size?: number; className?: string }) {

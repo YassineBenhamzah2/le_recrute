@@ -22,7 +22,7 @@ export default function CandidatureDetail({ params }: { params: Promise<{ id: st
   useEffect(() => {
     if (!c) return;
     const u = c.user as User;
-    QRCode.toDataURL(`MERITIA|${c.numeroDossier}|${u?.cni || ''}|${c.createdAt?.slice(0, 10) || ''}`, { margin: 0, width: 220, color: { dark: '#060b24', light: '#ffffff' } }).then(setQr);
+    QRCode.toDataURL(`RECRUTEO|${c.numeroDossier}|${u?.cni || ''}|${c.createdAt?.slice(0, 10) || ''}`, { margin: 0, width: 220, color: { dark: '#060b24', light: '#ffffff' } }).then(setQr);
   }, [c]);
 
   if (loading) return <Spinner />;

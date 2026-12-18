@@ -9,7 +9,7 @@ import {
   Building2, CalendarDays, ChevronDown, ChevronsLeft, ClipboardCheck, FileStack, GraduationCap,
   LayoutDashboard, LayoutTemplate, LogOut, Megaphone, Menu, PlusCircle, Search, Users, X,
 } from 'lucide-react';
-import { Logo, LogoMark } from '@/components/Logo';
+import { Logo, LogoMark, Wordmark } from '@/components/Logo';
 import { Zellige } from '@/components/auth/Zellige';
 import { ROLE_LABEL, useAuth } from '@/lib/auth';
 import { entNom, initials } from '@/lib/format';
@@ -110,9 +110,9 @@ function Side({ rail, onToggle, onNavigate, mobile = false }: { rail: boolean; o
 
       {/* marque */}
       <div className="side-brand relative flex h-[4.5rem] shrink-0 items-center px-[1.35rem]">
-        <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5" aria-label="Méritia, accueil">
+        <Link href="/" onClick={onNavigate} className="flex items-center gap-2.5" aria-label="Recruteo, accueil">
           <LogoMark size={32} className="side-mark shrink-0" />
-          <span className="side-label font-display text-[1.28rem] font-bold leading-none" style={{ letterSpacing: '-0.04em' }}>méritia</span>
+          <Wordmark className="side-label font-display text-[1.28rem] font-bold leading-none" />
         </Link>
       </div>
 

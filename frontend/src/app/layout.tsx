@@ -5,7 +5,7 @@ import './globals.css';
 import { Providers } from '@/components/Providers';
 
 export const metadata: Metadata = {
-  title: { default: 'Méritia — Le recrutement public, au mérite', template: '%s · Méritia' },
+  title: { default: 'Recruteo — Le recrutement public, au mérite', template: '%s · Recruteo' },
   description:
     'Concours et recrutements publics : consultez les postes ouverts, calculez votre score au barème officiel, déposez votre dossier et suivez chaque étape du contrôle.',
 };

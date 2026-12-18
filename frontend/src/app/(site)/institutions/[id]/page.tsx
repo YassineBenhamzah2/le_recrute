@@ -138,7 +138,7 @@ export default function InstitutionPage({ params }: { params: Promise<{ id: stri
       <section className="border-t border-line bg-white py-20 md:py-28" aria-labelledby="process-org">
         <div className="mx-auto max-w-[1320px] px-5 md:px-8">
           <h2 id="process-org" className="max-w-3xl font-display text-[clamp(2rem,4.4vw,3.4rem)] font-semibold leading-[1]">
-            Comment {e?.sigle || 'elle'} recrute{tenant ? '.' : ' sur Méritia.'}
+            Comment {e?.sigle || 'elle'} recrute{tenant ? '.' : ' sur Recruteo.'}
           </h2>
           <ol className="mt-14 grid gap-x-10 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
             {STEPS.map(([t, d], i) => (

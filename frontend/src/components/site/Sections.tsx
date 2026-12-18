@@ -253,7 +253,7 @@ export function Orgs({ list }: { list: Entreprise[] }) {
   if (!list.length) return null;
   const items = Array.from({ length: Math.max(2, Math.ceil(12 / list.length)) }, () => list).flat();
   return (
-    <section className="overflow-hidden border-y border-line bg-white py-9" aria-label="Institutions qui recrutent sur Méritia">
+    <section className="overflow-hidden border-y border-line bg-white py-9" aria-label="Institutions qui recrutent sur Recruteo">
       <div className="flex w-max animate-marquee gap-12 hover:[animation-play-state:paused]">
         {[...items, ...items].map((e, i) => (
           <Link key={i} href={`/institutions/${e._id}`} tabIndex={i < list.length ? 0 : -1} aria-hidden={i >= list.length || undefined} className="flex items-center gap-3 whitespace-nowrap text-mute transition-colors hover:text-ink-900">

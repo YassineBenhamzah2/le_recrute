@@ -31,13 +31,13 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <p aria-hidden className="mt-20 select-none font-display text-[clamp(4.5rem,17vw,15rem)] font-bold leading-[0.8] text-white/[.06]" style={{ letterSpacing: '-0.06em' }}>{single && tenant ? tenant.sigle.toLowerCase() : 'méritia'}</p>
+        <p aria-hidden className="mt-20 select-none font-display text-[clamp(4.5rem,17vw,15rem)] font-bold leading-[0.8] text-white/[.06]" style={{ letterSpacing: '-0.06em' }}>{single && tenant ? tenant.sigle.toLowerCase() : 'recruteo'}</p>
         <div className="mt-8 flex flex-col justify-between gap-3 border-t border-white/10 pt-6 text-xs text-mist md:flex-row">
           <p>Données personnelles traitées conformément à la loi 09-08 (CNDP).</p>
           {single && tenant ? (
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1">© {new Date().getFullYear()} {tenant.nom} · <PoweredBy /></p>
           ) : (
-            <p>© {new Date().getFullYear()} Méritia · Plateforme de recrutement public</p>
+            <p>© {new Date().getFullYear()} Recruteo · Plateforme de recrutement public</p>
           )}
         </div>
       </div>
