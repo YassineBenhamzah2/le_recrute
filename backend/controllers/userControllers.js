@@ -143,51 +143,49 @@ const updateUserProfile = asyncHandler(async (req, res) => {
   if (user) {
     // Validation dynamique des champs obligatoires
     const errors = {};
-    if (!req.body.civilite && !user.civilite) {
+    const getVal = (field) => (req.body[field] !== undefined ? String(req.body[field]).trim() : (user[field] || ''));
+
+    if (!getVal('civilite')) {
       errors.civilite = 'La civilité est obligatoire (Madame / Monsieur)';
     }
-    if (!req.body.nom && !user.nom) {
+    if (!getVal('nom')) {
       errors.nom = 'Le nom de famille est obligatoire';
     }
-    if (!req.body.prenom && !user.prenom) {
+    if (!getVal('prenom')) {
       errors.prenom = 'Le prénom est obligatoire';
     }
-    if (!req.body.dateNaissance && !user.dateNaissance) {
+    if (!getVal('dateNaissance')) {
       errors.dateNaissance = 'La date de naissance est obligatoire';
     }
-    if (!req.body.lieuNaissance && !user.lieuNaissance) {
+    if (!getVal('lieuNaissance')) {
       errors.lieuNaissance = 'Le lieu de naissance est obligatoire';
     }
-    if (!req.body.nationalite && !user.nationalite) {
-      errors.nationalite = 'La nationalité est obligatoire';
+    if (!getVal('cni')) {
+      errors.cni = 'Le numéro de CNI est obligatoire';
     }
-    if (!req.body.phone && !user.phone) {
+    if (!getVal('email')) {
+      errors.email = "L'adresse email est obligatoire";
+    }
+    if (!getVal('adresse')) {
+      errors.adresse = "L'adresse de résidence est obligatoire";
+    }
+    if (!getVal('ville')) {
+      errors.ville = 'La ville de résidence est obligatoire';
+    }
+
+    const phoneVal = getVal('phone');
+    if (!phoneVal) {
       errors.phone = 'Le numéro de téléphone est obligatoire';
-    } else if (req.body.phone) {
-      const cleanPhone = req.body.phone.replace(/\s+/g, '');
+    } else {
+      const cleanPhone = phoneVal.replace(/\s+/g, '');
       if (!/^(?:(?:\+|00)212|0)[5-7]\d{8}$/.test(cleanPhone)) {
         errors.phone = 'Numéro de téléphone marocain invalide (ex: 0612345678)';
       }
     }
-    if (!req.body.cni && !user.cni) {
-      errors.cni = 'Le numéro de CNI est obligatoire';
-    }
-    if (!req.body.email && !user.email) {
-      errors.email = "L'adresse email est obligatoire";
-    }
-    if (!req.body.adresse && !user.adresse) {
-      errors.adresse = "L'adresse de résidence est obligatoire";
-    }
-    if (!req.body.ville && !user.ville) {
-      errors.ville = 'La ville de résidence est obligatoire';
-    }
-    if (!req.body.codePostale && !user.codePostale) {
-      errors.codePostale = 'Le code postal est obligatoire (5 chiffres)';
-    } else if (req.body.codePostale && !/^\d{5}$/.test(req.body.codePostale.toString().trim())) {
+
+    const cpVal = getVal('codePostale');
+    if (cpVal && !/^\d{5}$/.test(cpVal)) {
       errors.codePostale = 'Le code postal doit être composé exactement de 5 chiffres (ex: 20000)';
-    }
-    if (!req.body.copieCNI && !user.copieCNI) {
-      errors.copieCNI = 'La copie de la CNI est obligatoire';
     }
 
     if (Object.keys(errors).length > 0) {
@@ -207,6 +205,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     user.email = req.body.email || user.email;
     user.cni = req.body.cni || user.cni;
     user.copieCNI = req.body.copieCNI || user.copieCNI;
+    user.copieCNIVerso = req.body.copieCNIVerso || user.copieCNIVerso;
     user.residence = req.body.residence || user.residence;
     user.nationalite = req.body.nationalite || user.nationalite;
     user.phone = req.body.phone || user.phone;
@@ -233,6 +232,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
       email: updatedUser.email,
       cni: updatedUser.cni,
       copieCNI: updatedUser.copieCNI,
+      copieCNIVerso: updatedUser.copieCNIVerso,
       residence: updatedUser.residence,
       nationalite: updatedUser.nationalite,
       phone: updatedUser.phone,
@@ -294,15 +294,16 @@ const updateUser = asyncHandler(async (req, res) => {
     user.email = req.body.email || user.email;
     user.cni = req.body.cni || user.cni;
     user.copieCNI = req.body.copieCNI || user.copieCNI;
+    user.copieCNIVerso = req.body.copieCNIVerso || user.copieCNIVerso;
     user.residence = req.body.residence || user.residence;
     user.nationalite = req.body.nationalite || user.nationalite;
     user.phone = req.body.phone || user.phone;
     user.adresse = req.body.adresse || user.adresse;
     user.ville = req.body.ville || user.ville;
     user.codePostale = req.body.codePostale || user.codePostale;
-    user.isAdmin = req.body.isAdmin || user.isAdmin;
-    user.isController = req.body.isController || user.isController;
-    user.isMaitreOuvrage = req.body.isMaitreOuvrage || user.isMaitreOuvrage;
+    if (req.body.isAdmin !== undefined) user.isAdmin = Boolean(req.body.isAdmin);
+    if (req.body.isController !== undefined) user.isController = Boolean(req.body.isController);
+    if (req.body.isMaitreOuvrage !== undefined) user.isMaitreOuvrage = Boolean(req.body.isMaitreOuvrage);
 
     const updatedUser = await user.save();
 
@@ -317,6 +318,7 @@ const updateUser = asyncHandler(async (req, res) => {
       email: updatedUser.email,
       cni: updatedUser.cni,
       copieCNI: updatedUser.copieCNI,
+      copieCNIVerso: updatedUser.copieCNIVerso,
       residence: updatedUser.residence,
       nationalite: updatedUser.nationalite,
       phone: updatedUser.phone,

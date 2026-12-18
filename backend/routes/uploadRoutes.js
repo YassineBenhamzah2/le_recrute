@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -12,7 +13,9 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-// Configuration du stockage sécurisé avec Multer
+// Middleware d'identification facultative pour lier le document à l'utilisateur lors de l'upload
+
+// Configuration du stockage sécurisé avec Multer (Génération cryptographique CNDP)
 const storage = multer.diskStorage({
   destination(req, file, cb) {
     cb(null, uploadDir);
@@ -23,8 +26,8 @@ const storage = multer.diskStorage({
       .basename(file.originalname, ext)
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .substring(0, 50);
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    // préfixe u<id>_ : le propriétaire du fichier, pour le contrôle d'accès de /uploads
+    // suffixe imprévisible (128 bits) ; préfixe u<id>_ : le propriétaire, pour le contrôle d'accès de /uploads
+    const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(16).toString('hex')}`;
     cb(null, `u${req.user._id}_${cleanBase || 'doc'}_${uniqueSuffix}${ext}`);
   },
 });

@@ -15,9 +15,12 @@ import { sameEntreprise } from './authMiddleware.js';
  *   - le propriétaire du fichier (préfixe u<id>_ ou fichier rattaché à son compte / ses dossiers) ;
  *   - l'administrateur ;
  *   - RH et contrôleurs, pour les dossiers de leur institution.
- * Le jeton vient de l'en-tête Authorization, ou de ?t= (pour <iframe>, <img> et les liens « Ouvrir »).
+ * Le jeton vient de l'en-tête Authorization, ou de ?t= / ?token= (pour <iframe>, <img> et les liens « Ouvrir »).
  */
 const deny = (res, status, message) => res.status(status).json({ message });
+// champs qui portent des pièces (comparaison exacte avec l'URL, jamais par expression régulière)
+const CAND_FIELDS = ['releves', 'copieDiplomes', 'attestationsTravail', 'copieCNI', 'copieCNIVerso'];
+const USER_FIELDS = ['copieCNI', 'copieCNIVerso', 'residence'];
 
 export const uploadsGuard = asyncHandler(async (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return deny(res, 405, 'Méthode non autorisée.');
@@ -32,26 +35,29 @@ export const uploadsGuard = asyncHandler(async (req, res, next) => {
 
   // 2. identifier la personne
   const header = req.headers.authorization || '';
-  const raw = header.startsWith('Bearer ') ? header.slice(7) : typeof req.query.t === 'string' ? req.query.t : '';
+  const q = typeof req.query.t === 'string' ? req.query.t : typeof req.query.token === 'string' ? req.query.token : '';
+  const raw = header.startsWith('Bearer ') ? header.slice(7) : q;
   if (!raw) return deny(res, 401, 'Connectez-vous pour ouvrir ce document.');
   let user = null;
   try {
     const { id } = jwt.verify(raw, process.env.JWT_SECRET);
-    user = await User.findById(id).select('_id isAdmin isController isMaitreOuvrage entreprise copieCNI');
+    user = await User.findById(id).select('_id isAdmin isController isMaitreOuvrage entreprise copieCNI copieCNIVerso residence');
   } catch { /* jeton invalide */ }
   if (!user) return deny(res, 401, 'Votre session a expiré. Reconnectez-vous.');
 
   // 3. qui peut l'ouvrir
   if (user.isAdmin) return next();
-  if (name.startsWith(`u${user._id}_`) || user.copieCNI === url) return next();
+  // propriétaire : préfixe u<id>_ (dev) ou segment _u<id>_ (fichiers téléversés par l'ancienne version)
+  if (name.startsWith(`u${user._id}_`) || name.includes(`_u${user._id}_`)) return next();
+  if ([user.copieCNI, user.copieCNIVerso, user.residence].includes(url)) return next();
 
-  const docs = await Candidature.find({ $or: [{ releves: url }, { copieDiplomes: url }, { attestationsTravail: url }] }).select('user entreprise');
+  const docs = await Candidature.find({ $or: CAND_FIELDS.map((f) => ({ [f]: url })) }).select('user entreprise');
   if (docs.some((c) => String(c.user) === String(user._id))) return next();
 
   if (user.isController || user.isMaitreOuvrage) {
     if (docs.some((c) => sameEntreprise(user, c.entreprise))) return next();
     // copie de CIN d'un candidat : visible si ce candidat a un dossier dans l'institution
-    const owners = await User.find({ copieCNI: url }).select('_id');
+    const owners = await User.find({ $or: USER_FIELDS.map((f) => ({ [f]: url })) }).select('_id');
     if (owners.length) {
       const theirs = await Candidature.find({ user: { $in: owners.map((o) => o._id) } }).select('entreprise');
       if (theirs.some((c) => sameEntreprise(user, c.entreprise))) return next();
