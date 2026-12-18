@@ -89,5 +89,12 @@ export async function uploadFile(file: File): Promise<UploadResult> {
 export function fileUrl(u?: string | null) {
   if (!u) return '';
   if (u.startsWith('http') || u.startsWith('data:') || u.startsWith('blob:')) return u;
-  return u.startsWith('/') ? u : `/${u}`;
+  const path = u.startsWith('/') ? u : `/${u}`;
+  // Les pièces des candidats sont protégées côté serveur : <iframe>, <img> et les liens
+  // ne peuvent pas envoyer d'en-tête, le jeton passe donc en paramètre ?t=.
+  // Les médias du site (cms_…), PDF de concours et logos restent publics et s'ouvrent sans.
+  const name = path.split('/').pop() || '';
+  if (!path.startsWith('/uploads/') || name.startsWith('cms_')) return path;
+  const token = getToken();
+  return token ? `${path}${path.includes('?') ? '&' : '?'}t=${encodeURIComponent(token)}` : path;
 }

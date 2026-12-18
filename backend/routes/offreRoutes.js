@@ -6,15 +6,17 @@ import {
   deleteOffre,
   updateOffre,
 } from '../controllers/offreControllers.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect } from '../middleware/authMiddleware.js';
+import { staff } from '../middleware/staffMiddleware.js';
 
 const router = express.Router();
 
-router.route('/').get(getOffres).post(protect, admin, createOffre);
+// Publier / modifier / supprimer : administrateur ou RH (dans son institution), pas les contrôleurs.
+router.route('/').get(getOffres).post(protect, staff, createOffre);
 router
   .route('/:id')
   .get(getOffreById)
-  .delete(protect, admin, deleteOffre)
-  .put(protect, admin, updateOffre);
+  .delete(protect, staff, deleteOffre)
+  .put(protect, staff, updateOffre);
 
 export default router;

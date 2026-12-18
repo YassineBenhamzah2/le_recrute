@@ -1,12 +1,11 @@
 name: CI — Build & Quality Check
 
-# Branche dev + Pull Requests : build et contrôle qualité uniquement, AUCUN déploiement.
-# Ce workflow est aussi réutilisé par deploy.yml (workflow_call) avant la mise en production.
+# Pull Requests vers dev : build et contrôle qualité uniquement, AUCUN déploiement.
+# Un push sur dev passe par deploy.yml, qui appelle ce workflow (workflow_call) avant le déploiement.
+# La branche main n'est plus construite.
 on:
-  push:
-    branches: [ "dev" ]
   pull_request:
-    branches: [ "main", "dev" ]
+    branches: [ "dev" ]
   workflow_call:
   workflow_dispatch:
 
@@ -44,3 +43,12 @@ jobs:
         run: |
           cd frontend
           CI=false npm run build
+
+      - name: 🐚 Check deploy scripts (bash -n + shellcheck)
+        run: |
+          bash -n deploy.sh scripts/*.sh
+          shellcheck -S error deploy.sh scripts/*.sh
+
+      - name: 🔎 Check backend syntax
+        run: |
+          for f in $(git ls-files 'backend/*.js'); do node --check "$f" || exit 1; done

@@ -5,11 +5,13 @@ import {
   createEntreprise,
   updateEntreprise,
 } from '../controllers/entrepriseControllers.js';
-import { protect, admin } from '../middleware/authMiddleware.js';
+import { protect, strictAdmin } from '../middleware/authMiddleware.js';
+import { staff } from '../middleware/staffMiddleware.js';
 
 const router = express.Router();
 
-router.route('/').get(getEntreprises).post(protect, admin, createEntreprise);
-router.route('/:id').get(getEntrepriseById).put(protect, admin, updateEntreprise);
+// Créer une institution : administrateur. Modifier : administrateur, ou RH pour la sienne.
+router.route('/').get(getEntreprises).post(protect, strictAdmin, createEntreprise);
+router.route('/:id').get(getEntrepriseById).put(protect, staff, updateEntreprise);
 
 export default router;

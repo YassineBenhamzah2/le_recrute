@@ -1,10 +1,10 @@
-name: CD — Build & Deploy Production (main)
+name: CD — Build & Deploy Production (dev)
 
-# Seule la branche main est déployée sur le VPS de production.
-# La branche dev passe uniquement par ci.yml (build sans déploiement).
+# Seule la branche dev est déployée sur le VPS de production (CI puis déploiement).
+# La branche main n'est plus ni construite ni déployée.
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "dev" ]
   workflow_dispatch:
 
 concurrency:
@@ -20,8 +20,7 @@ jobs:
     name: 🚀 Deploy to VPS (SSH)
     runs-on: ubuntu-latest
     needs: [build-and-test]
-    if: github.ref == 'refs/heads/main'
-    environment: production
+    if: github.ref == 'refs/heads/dev'
     timeout-minutes: 25
     steps:
       - name: 🔍 Check SSH Secrets Configuration
@@ -59,7 +58,7 @@ jobs:
           command_timeout: 20m
           script: |
             set -e
-            echo "🚀 [1/4] Connexion SSH au VPS réussie..."
+            echo "🚀 [1/5] Connexion SSH au VPS réussie..."
 
             APP_DIR="/var/www/recrutement-ccp"
 
@@ -76,13 +75,28 @@ jobs:
             cd "$APP_DIR"
             echo "📂 Répertoire de travail : $(pwd)"
 
-            echo "📥 [2/4] Récupération du code le plus récent (${{ github.ref_name }})..."
+            echo "📥 [2/5] Récupération du code le plus récent (${{ github.ref_name }})..."
             git fetch origin ${{ github.ref_name }}
             git checkout -f -B ${{ github.ref_name }} FETCH_HEAD
             git pull origin ${{ github.ref_name }}
 
-            echo "⚙️ [3/4] Exécution du script de déploiement..."
+            # Root directement, sinon sudo sans mot de passe (sudo -n échoue au lieu de bloquer)
+            SUDO=""; [ "$(id -u)" = 0 ] || SUDO="sudo -n"
+
+            echo "🔐 [3/5] Sécurité serveur : JWT_SECRET, limite de login, /uploads..."
+            if [ -f scripts/vps-fix-rapide.sh ]; then
+              $SUDO env SKIP_PM2=1 bash scripts/vps-fix-rapide.sh \
+                || echo "::warning::vps-fix-rapide.sh a signalé un problème (voir le journal ci-dessus) ; nginx a été laissé dans son état précédent."
+            fi
+
+            echo "⚙️ [4/5] Exécution du script de déploiement..."
             chmod +x deploy.sh 2>/dev/null || true
             ./deploy.sh
 
-            echo "🎉 [4/4] Déploiement achevé avec succès sur le VPS !"
+            # Second passage : bascule nginx vers Next.js une fois le frontend compilé et lancé, puis test du login
+            if [ -f scripts/vps-fix-rapide.sh ]; then
+              $SUDO env SKIP_PM2=1 bash scripts/vps-fix-rapide.sh \
+                || echo "::warning::vérification post-déploiement en échec (voir le journal)."
+            fi
+
+            echo "🎉 [5/5] Déploiement achevé avec succès sur le VPS !"

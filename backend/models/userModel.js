@@ -89,13 +89,23 @@ const userSchema = mongoose.Schema(
   }
 );
 
+// Le hash du mot de passe ne sort jamais du serveur, même dans un document peuplé.
+const hideSecrets = (doc, ret) => {
+  delete ret.mdp;
+  delete ret.resetPasswordToken;
+  delete ret.resetPasswordExpire;
+  return ret;
+};
+userSchema.set('toJSON', { transform: hideSecrets });
+userSchema.set('toObject', { transform: hideSecrets });
+
 userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.mdp);
 };
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('mdp')) {
-    next();
+    return next();
   }
   const salt = await bcrypt.genSalt(10);
   this.mdp = await bcrypt.hash(this.mdp, salt);

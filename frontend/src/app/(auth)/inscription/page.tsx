@@ -1,10 +1,11 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button, ErrorNote, Field, Input } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import type { ApiError } from '@/lib/api';
+import { stage, stageFormProps } from '@/components/auth/authStage';
 
 function Form() {
   const { register } = useAuth();
@@ -14,6 +15,11 @@ function Form() {
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
+  // la fiche à gauche suit la saisie ; les mots de passe ne quittent jamais le formulaire
+  useEffect(() => {
+    const { mdp, mdp2, ...rest } = f;
+    stage.set({ values: { ...rest, mdpLen: String(mdp.length), match: mdp && mdp === mdp2 ? '1' : '' } });
+  }, [f]);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
 
   const validate = () => {
@@ -35,13 +41,15 @@ function Form() {
       onSubmit={async (ev) => {
         ev.preventDefault();
         if (!validate()) return;
-        setBusy(true); setErr(null);
+        setBusy(true); setErr(null); stage.set({ busy: true });
         try {
           const { mdp2, ...data } = f;
           await register({ ...data, cni: f.cni.trim().toUpperCase(), email: f.email.trim().toLowerCase() });
+          stage.set({ ok: true });
           router.push(next && next.startsWith('/') ? next : '/espace/profil?bienvenue=1');
-        } catch (x) { setErr(x as ApiError); setBusy(false); }
+        } catch (x) { setErr(x as ApiError); setBusy(false); stage.set((s) => ({ busy: false, err: s.err + 1 })); }
       }}
+      {...stageFormProps}
       className="space-y-5"
     >
       <div>

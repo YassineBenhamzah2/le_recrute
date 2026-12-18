@@ -1,4 +1,5 @@
 import asyncHandler from 'express-async-handler';
+import { entrepriseScope, sameEntreprise } from '../middleware/authMiddleware.js';
 import Candidature from '../models/candidatureModel.js';
 import User from '../models/userModel.js';
 import Offre from '../models/offreModel.js';
@@ -198,7 +199,7 @@ const addCandidature = asyncHandler(async (req, res) => {
   }
 
   const createdCandidature = await candidature.save();
-  await createdCandidature.populate('user');
+  await createdCandidature.populate('user', '-mdp');
   await createdCandidature.populate('offre');
   await createdCandidature.populate('entreprise');
 
@@ -228,17 +229,21 @@ const addCandidature = asyncHandler(async (req, res) => {
 
 const getCandidatureById = asyncHandler(async (req, res) => {
   const candidature = await Candidature.findById(req.params.id)
-    .populate('user')
+    .populate('user', '-mdp')
     .populate('offre')
     .populate('entreprise');
 
+  // Accès : le candidat à son propre dossier ; l'équipe (admin, RH, contrôleur) aux dossiers de son institution.
+  const me = req.user;
+  const isOwner = candidature && String((candidature.user && candidature.user._id) || candidature.user) === String(me._id);
+  const isTeam = me.isAdmin || me.isMaitreOuvrage || me.isController;
+  if (candidature && !isOwner && !(isTeam && sameEntreprise(me, candidature.entreprise))) {
+    res.status(404);
+    throw new Error('Not Found');
+  }
+
   if (candidature) {
-    const isStaff =
-      req.user &&
-      (req.user.isAdmin ||
-        req.user.isMaitreOuvrage ||
-        req.user.isControleur1 ||
-        req.user.isControleur2);
+    const isStaff = req.user && (req.user.isAdmin || req.user.isMaitreOuvrage);
     const candidatureObj = candidature.toObject();
     if (!isStaff) {
       delete candidatureObj.scoreTotal;
@@ -284,17 +289,17 @@ const getMyCandidatures = asyncHandler(async (req, res) => {
 //@access Private Admin
 const getCandidatures = asyncHandler(async (req, res) => {
   const query = {};
-  if (req.query.entreprise) {
-    query.entreprise = req.query.entreprise;
-  } else if (req.user && req.user.entreprise && !req.user.isAdmin) {
-    query.entreprise = req.user.entreprise;
-  }
+  // Périmètre : un compte rattaché à une institution ne voit qu'elle ; seul un compte
+  // sans institution (admin) peut filtrer sur une autre avec ?entreprise=.
+  const scope = entrepriseScope(req.user);
+  if (scope) query.entreprise = scope;
+  else if (req.query.entreprise) query.entreprise = String(req.query.entreprise);
   if (req.query.offre) {
-    query.offre = req.query.offre;
+    query.offre = String(req.query.offre);
   }
 
   const candidatures = await Candidature.find(query)
-    .populate('user')
+    .populate('user', '-mdp')
     .populate('offre')
     .populate('entreprise');
   res.json(candidatures);
@@ -303,8 +308,15 @@ const getCandidatures = asyncHandler(async (req, res) => {
 //@desc Update candidatures
 //@route PUT /api/candidatures/:id
 //@access Private/Admin
+// Ce qu'un contrôleur peut écrire : sa décision de contrôle, rien d'autre (ni notes, ni scores).
+const CONTROL_FIELDS = ['controle1', 'isControl1', 'conforme', 'dossier', 'controle2', 'isControl2', 'eligibilite', 'motif'];
+
 const updateCandidature = asyncHandler(async (req, res) => {
-  const candidature = await Candidature.findById(req.params.id);
+  const found = await Candidature.findById(req.params.id);
+  const candidature = found && sameEntreprise(req.user, found.entreprise) ? found : null;
+  if (req.user.isController && !req.user.isAdmin && !req.user.isMaitreOuvrage) {
+    req.body = Object.fromEntries(Object.entries(req.body || {}).filter(([k]) => CONTROL_FIELDS.includes(k)));
+  }
   if (candidature) {
     candidature.niveauEtude = req.body.niveauEtude || candidature.niveauEtude;
     candidature.specialite = req.body.specialite || candidature.specialite;
@@ -415,17 +427,17 @@ const getControllerCandidatures = asyncHandler(async (req, res) => {
     ],
   };
 
-  if (req.query.entreprise) {
-    query.entreprise = req.query.entreprise;
-  } else if (req.user && req.user.entreprise && !req.user.isAdmin) {
-    query.entreprise = req.user.entreprise;
-  }
+  // Périmètre : un compte rattaché à une institution ne voit qu'elle ; seul un compte
+  // sans institution (admin) peut filtrer sur une autre avec ?entreprise=.
+  const scope = entrepriseScope(req.user);
+  if (scope) query.entreprise = scope;
+  else if (req.query.entreprise) query.entreprise = String(req.query.entreprise);
   if (req.query.offre) {
-    query.offre = req.query.offre;
+    query.offre = String(req.query.offre);
   }
 
   const candidatures = await Candidature.find(query)
-    .populate('user')
+    .populate('user', '-mdp')
     .populate('offre')
     .populate('entreprise');
   res.json(candidatures);
@@ -447,17 +459,17 @@ const getControllerCandidatures2 = asyncHandler(async (req, res) => {
     ],
   };
 
-  if (req.query.entreprise) {
-    query.entreprise = req.query.entreprise;
-  } else if (req.user && req.user.entreprise && !req.user.isAdmin) {
-    query.entreprise = req.user.entreprise;
-  }
+  // Périmètre : un compte rattaché à une institution ne voit qu'elle ; seul un compte
+  // sans institution (admin) peut filtrer sur une autre avec ?entreprise=.
+  const scope = entrepriseScope(req.user);
+  if (scope) query.entreprise = scope;
+  else if (req.query.entreprise) query.entreprise = String(req.query.entreprise);
   if (req.query.offre) {
-    query.offre = req.query.offre;
+    query.offre = String(req.query.offre);
   }
 
   const candidatures = await Candidature.find(query)
-    .populate('user')
+    .populate('user', '-mdp')
     .populate('offre')
     .populate('entreprise');
   res.json(candidatures);

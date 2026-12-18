@@ -17,10 +17,8 @@ const registerUser = asyncHandler(async (req, res) => {
     dateNaissance,
     mdp,
     dateObtentionBac,
-    isAdmin,
-    isController,
-    isMaitreOuvrage,
   } = req.body;
+  // Les rôles (isAdmin, isController, isMaitreOuvrage) ne viennent jamais de l'inscription publique.
   const userExists = await User.findOne({ email });
   if (userExists) {
     res.status(400);
@@ -34,9 +32,6 @@ const registerUser = asyncHandler(async (req, res) => {
     dateNaissance,
     mdp,
     dateObtentionBac,
-    isAdmin,
-    isController,
-    isMaitreOuvrage,
   });
   if (user) {
     res.status(201).json({
@@ -48,7 +43,6 @@ const registerUser = asyncHandler(async (req, res) => {
       dateObtentionBac: user.dateObtentionBac,
       lieuNaissance: user.lieuNaissance,
       email: user.email,
-      mdp: user.mdp,
       cni: user.cni,
       copieCNI: user.copieCNI,
       residence: user.residence,
@@ -219,9 +213,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
     user.adresse = req.body.adresse || user.adresse;
     user.ville = req.body.ville || user.ville;
     user.codePostale = req.body.codePostale || user.codePostale;
-    user.isAdmin = req.body.isAdmin || user.isAdmin;
-    user.isController = req.body.isController || user.isController;
-    user.isMaitreOuvrage = req.body.isMaitreOuvrage || user.isMaitreOuvrage;
+    // Les rôles ne se modifient pas depuis son propre profil (réservé à PUT /api/users/:id, admin).
     if (req.body.mdp) {
       user.mdp = req.body.mdp;
     }
@@ -263,7 +255,7 @@ const updateUserProfile = asyncHandler(async (req, res) => {
 //@route GET /api/users
 //@access Private/Admin
 const getUsers = asyncHandler(async (req, res) => {
-  const users = await User.find({});
+  const users = await User.find({}).select('-mdp');
 
   res.json(users);
 });
@@ -285,6 +277,12 @@ const getUserById = asyncHandler(async (req, res) => {
 //@route PUT /api/users/:id
 //@access Private/Admin
 const updateUser = asyncHandler(async (req, res) => {
+  // Seul un administrateur modifie un compte et ses rôles : le middleware `admin`
+  // laisse aussi passer RH et contrôleurs, qui ne doivent pas pouvoir s'attribuer des droits.
+  if (!req.user || !req.user.isAdmin) {
+    res.status(403);
+    throw new Error("Seul un administrateur peut modifier un compte.");
+  }
   const user = await User.findById(req.params.id);
   if (user) {
     user.civilite = req.body.civilite || user.civilite;

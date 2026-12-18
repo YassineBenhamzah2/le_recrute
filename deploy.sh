@@ -13,6 +13,14 @@ if ! command -v node &> /dev/null; then
     exit 1
 fi
 
+# 1 bis. Secret JWT : sans lui le backend refuse de démarrer. On arrête AVANT de toucher
+# au site en ligne, pour que la version actuelle reste servie.
+if ! grep -qsE '^JWT_SECRET=.{16,}' .env backend/.env; then
+    echo "❌ JWT_SECRET manquant (ou < 16 caractères) dans $(pwd)/.env — déploiement arrêté, le site actuel reste en ligne."
+    echo "   Lancez une fois : sudo bash scripts/vps-fix-rapide.sh"
+    exit 1
+fi
+
 # 2. Mise à jour des dépendances backend
 echo "📦 [2/5] Installation des dépendances Backend..."
 npm install --production=false
@@ -26,7 +34,12 @@ cd ..
 
 # 4. Redémarrage de l'application via PM2 ou Docker
 echo "🔄 [4/5] Redémarrage des services..."
-if command -v pm2 &> /dev/null; then
+if command -v pm2 &> /dev/null && [ -f ecosystem.config.cjs ] && [ -f frontend/next.config.ts ]; then
+    # Frontend Next.js : backend (5002) + frontend (3000) sous PM2
+    pm2 startOrReload ecosystem.config.cjs --update-env
+    pm2 save
+    echo "✅ Backend et frontend redémarrés sous PM2."
+elif command -v pm2 &> /dev/null; then
     if pm2 list | grep -q "recrutement"; then
         pm2 restart recrutement --update-env
     else

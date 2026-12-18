@@ -8,7 +8,7 @@ import {
   getMyCandidatures,
   updateCandidature,
 } from '../controllers/candidatureControllers.js';
-import { admin, protect } from '../middleware/authMiddleware.js';
+import { admin, controllerOnly, protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -24,7 +24,7 @@ router
   .get(protect, getCandidatureById)
   .put(protect, admin, updateCandidature);
 
-router.route('/controlleurs/list').get(protect, getControllerCandidatures);
-router.route('/controlleurs/list/2').get(protect, getControllerCandidatures2);
+router.route('/controlleurs/list').get(protect, controllerOnly, getControllerCandidatures);
+router.route('/controlleurs/list/2').get(protect, controllerOnly, getControllerCandidatures2);
 
 export default router;

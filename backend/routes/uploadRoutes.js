@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
 
@@ -23,7 +24,8 @@ const storage = multer.diskStorage({
       .replace(/[^a-zA-Z0-9_-]/g, '_')
       .substring(0, 50);
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${cleanBase || 'doc'}_${uniqueSuffix}${ext}`);
+    // préfixe u<id>_ : le propriétaire du fichier, pour le contrôle d'accès de /uploads
+    cb(null, `u${req.user._id}_${cleanBase || 'doc'}_${uniqueSuffix}${ext}`);
   },
 });
 
@@ -56,6 +58,7 @@ const upload = multer({
   storage,
   limits: {
     fileSize: 15 * 1024 * 1024, // Limite max 15 Mo par document
+    files: 1, // un document par envoi
   },
   fileFilter,
 });
@@ -63,9 +66,9 @@ const upload = multer({
 /**
  * @route   POST /api/upload
  * @desc    Upload sécurisé d'un document (CNI, Diplômes, Relevés, Attestations)
- * @access  Public / Candidat
+ * @access  Connecté (candidat ou équipe)
  */
-router.post('/', (req, res) => {
+router.post('/', protect, (req, res) => {
   upload.any()(req, res, (err) => {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
@@ -104,7 +107,6 @@ router.post('/', (req, res) => {
 router.get('/health', (req, res) => {
   res.json({
     status: 'online',
-    uploadDir,
     allowed: ['pdf', 'jpg', 'jpeg', 'png'],
     maxSizeMB: 15,
   });

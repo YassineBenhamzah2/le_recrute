@@ -87,7 +87,7 @@ const updateSession = asyncHandler(async (req, res) => {
 // @route DELETE /api/formations/:id/sessions/:sid
 const deleteSession = asyncHandler(async (req, res) => {
   const f = await load(req, res);
-  sessionOf(f, req, res).deleteOne();
+  sessionOf(f, req, res).remove(); // Mongoose 6 : un sous-document se retire par remove()
   res.json(await f.save());
 });
 
@@ -130,7 +130,7 @@ const updateParticipant = asyncHandler(async (req, res) => {
 const deleteParticipant = asyncHandler(async (req, res) => {
   const f = await load(req, res);
   const p = sessionOf(f, req, res).participants.id(req.params.pid);
-  if (p) p.deleteOne();
+  if (p) p.remove(); // Mongoose 6 : un sous-document se retire par remove()
   res.json(await f.save());
 });
 

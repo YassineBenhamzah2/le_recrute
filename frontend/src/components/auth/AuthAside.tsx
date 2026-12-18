@@ -1,19 +1,19 @@
 'use client';
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BrandLogo } from '@/components/BrandLogo';
-import { Still } from '@/components/site/Still';
+import { Zellige } from './Zellige';
+import { PorteScene } from './PorteScene';
+import { DossierScene } from './DossierScene';
+import { stage, useStage } from './authStage';
 
 const SCENES = {
   connexion: {
-    src: '/pages/auth-connexion',
-    position: '55% 30%',
     line: <>Une porte, <span className="font-serif font-normal italic text-royal-200">la même pour tous.</span></>,
     sub: 'Candidats, institutions et commission entrent par le même accès. Chacun voit ce qui le concerne, rien de plus.',
   },
   inscription: {
-    src: '/cinema/01',
-    position: '42% 40%',
     line: <>Un soir, <span className="font-serif font-normal italic text-royal-200">un dossier.</span></>,
     sub: 'Votre compte sert à tous les concours de la plateforme : vos informations sont saisies une fois, reprises à chaque dépôt.',
   },
@@ -21,23 +21,67 @@ const SCENES = {
 
 export function AuthAside() {
   const path = usePathname();
-  const s = path?.startsWith('/inscription') ? SCENES.inscription : SCENES.connexion;
+  const isInscription = !!path?.startsWith('/inscription');
+  const s = isInscription ? SCENES.inscription : SCENES.connexion;
+  const ref = useRef<HTMLElement>(null);
+
+  // nouvelle page = nouvelle scène, état remis à zéro
+  useEffect(() => { stage.reset(); }, [path]);
+
+  // la lumière suit le pointeur (variables CSS, sans re-rendu)
+  const onMove = (e: React.PointerEvent<HTMLElement>) => {
+    const el = ref.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    el.style.setProperty('--mx', `${x}px`);
+    el.style.setProperty('--my', `${y}px`);
+    el.style.setProperty('--px', ((x / r.width) * 2 - 1).toFixed(3));
+    el.style.setProperty('--py', ((y / r.height) * 2 - 1).toFixed(3));
+  };
+
   return (
     <>
-    {/* mobile : le même plan, en bandeau */}
-    <div aria-hidden className="dark-zone relative h-44 overflow-hidden bg-ink-950 lg:hidden">
-      <Still key={`m${s.src}`} src={s.src} mobile={false} position={s.position} parallax={0} priority />
-      <div className="absolute inset-0 bg-gradient-to-t from-paper via-paper/10 to-transparent" />
-    </div>
-    <aside className="dark-zone grain relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
-      <Still key={s.src} src={s.src} mobile={false} position={s.position} parallax={0} priority />
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,6,26,.55)_0%,transparent_30%,rgba(3,6,26,.35)_55%,rgba(3,6,26,.95)_100%)]" />
-      <Link href="/" className="relative w-fit"><BrandLogo dark /></Link>
-      <div key={path} className="relative mt-auto">
-        <p className="word-in max-w-md font-display text-5xl font-semibold leading-[0.98]" style={{ animationDelay: '.3s' }}>{s.line}</p>
-        <p className="word-in mt-6 max-w-sm text-white/80" style={{ animationDelay: '.55s' }}>{s.sub}</p>
-      </div>
-    </aside>
+      {/* mobile : un bandeau vivant, la même trame et l'état du formulaire */}
+      <MobileBand isInscription={isInscription} />
+
+      <aside
+        ref={ref}
+        onPointerMove={onMove}
+        className="auth-aside dark-zone grain relative hidden overflow-hidden bg-ink-950 p-12 text-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col"
+      >
+        <div aria-hidden className="auth-aurora absolute inset-0" />
+        <Zellige />
+        {isInscription ? <DossierScene /> : <PorteScene />}
+
+        <Link href="/" className="relative z-10 w-fit"><BrandLogo dark /></Link>
+        <div key={path} className="relative z-10 mt-auto">
+          <p className="word-in max-w-md font-display text-5xl font-semibold leading-[0.98]" style={{ animationDelay: '.3s' }}>{s.line}</p>
+          <p className="word-in mt-6 max-w-sm text-white/80" style={{ animationDelay: '.55s' }}>{s.sub}</p>
+        </div>
+      </aside>
     </>
+  );
+}
+
+function MobileBand({ isInscription }: { isInscription: boolean }) {
+  const focus = useStage((x) => x.focus);
+  const busy = useStage((x) => x.busy);
+  const v = useStage((x) => x.values);
+  const filled = isInscription
+    ? ['prenom', 'nom', 'cni', 'email', 'dateNaissance', 'dateObtentionBac'].filter((k) => (v[k] ?? '').trim()).length + (Number(v.mdpLen ?? 0) >= 8 ? 1 : 0) + (v.match === '1' ? 1 : 0)
+    : 0;
+  return (
+    <div aria-hidden className="auth-aside dark-zone relative h-36 overflow-hidden bg-ink-950 lg:hidden">
+      <div className="auth-aurora absolute inset-0" />
+      <Zellige />
+      <div className={`auth-band-glow absolute inset-x-0 bottom-0 h-20 ${focus || busy ? 'is-on' : ''}`} />
+      <div className="absolute inset-0 bg-gradient-to-t from-paper via-transparent to-transparent" />
+      {isInscription && (
+        <div className="absolute inset-x-6 bottom-5 h-1 overflow-hidden rounded-full bg-ink-900/10">
+          <div className="h-full rounded-full bg-royal-600 transition-[width] duration-700 ease-[var(--ease-out)]" style={{ width: `${(filled / 8) * 100}%` }} />
+        </div>
+      )}
+    </div>
   );
 }

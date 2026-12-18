@@ -1,6 +1,7 @@
 import asyncHandler from 'express-async-handler';
 import Offre from '../models/offreModel.js';
 import Entreprise from '../models/entrepriseModel.js';
+import { entrepriseScope, sameEntreprise } from '../middleware/authMiddleware.js';
 
 //@desc Récupérer toutes les offres d'emploi
 //@route GET /api/offres
@@ -59,7 +60,13 @@ const createOffre = asyncHandler(async (req, res) => {
   }
 
   let entrepriseDoc = null;
-  const targetEntrepriseId = entrepriseId || (req.user && req.user.entreprise ? req.user.entreprise : null);
+  // Un RH publie pour SA institution, quelle que soit celle envoyée dans la requête.
+  const scope = entrepriseScope(req.user);
+  if (!req.user.isAdmin && !scope) {
+    res.status(403);
+    throw new Error("Votre compte n'est rattaché à aucune institution.");
+  }
+  const targetEntrepriseId = scope || entrepriseId || null;
   if (targetEntrepriseId && !entrepriseDoc) {
     entrepriseDoc = await Entreprise.findById(targetEntrepriseId);
   }
@@ -98,7 +105,8 @@ const createOffre = asyncHandler(async (req, res) => {
 //@route DELETE /api/offres/:id
 //@access Private / Admin
 const deleteOffre = asyncHandler(async (req, res) => {
-  const offre = await Offre.findById(req.params.id);
+  const found = await Offre.findById(req.params.id);
+  const offre = found && sameEntreprise(req.user, found.entreprise) ? found : null;
 
   if (offre) {
     await offre.remove();
@@ -129,10 +137,12 @@ const updateOffre = asyncHandler(async (req, res) => {
     scoringRules,
   } = req.body;
 
-  const offre = await Offre.findById(req.params.id);
+  const found = await Offre.findById(req.params.id);
+  const offre = found && sameEntreprise(req.user, found.entreprise) ? found : null;
 
   if (offre) {
-    if (entrepriseId && String(offre.entreprise) !== String(entrepriseId)) {
+    // seul un administrateur déplace un concours vers une autre institution
+    if (req.user.isAdmin && entrepriseId && String(offre.entreprise) !== String(entrepriseId)) {
       const entrepriseDoc = await Entreprise.findById(entrepriseId);
       if (entrepriseDoc) {
         offre.entreprise = entrepriseDoc._id;

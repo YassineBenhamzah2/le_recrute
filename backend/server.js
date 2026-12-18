@@ -8,6 +8,7 @@ import 'moment/locale/fr.js';
 import path from 'path';
 import fs from 'fs';
 import cors from 'cors';
+import { uploadsGuard } from './middleware/uploadsGuard.js';
 
 import userRoutes from './routes/userRoutes.js';
 import candidatureRoutes from './routes/candidatureRoutes.js';
@@ -21,8 +22,10 @@ import coursRoutes from './routes/coursRoutes.js';
 //Load the env variables
 dotenv.config();
 dotenv.config({ path: path.resolve('backend', '.env') });
-if (!process.env.JWT_SECRET) {
-  process.env.JWT_SECRET = 'albaridbank_recrutement_secret_key_2026_xyz123!';
+// Pas de secret par défaut : sans JWT_SECRET, n'importe qui pourrait forger un jeton.
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 16) {
+  console.error('JWT_SECRET manquant ou trop court (16 caractères minimum). Définissez-le dans .env. Arrêt du serveur.');
+  process.exit(1);
 }
 
 //connect the database
@@ -69,6 +72,8 @@ const staticUploadOptions = {
   },
 };
 
+// Pièces des candidats : contrôle d'accès avant de servir le fichier (médias du site et logos restent publics).
+app.use('/uploads', uploadsGuard);
 app.use('/uploads', express.static(path.join(__dirname, '/uploads'), staticUploadOptions));
 app.use('/uploads', express.static(path.join(__dirname, 'backend', 'uploads'), staticUploadOptions));
 app.use('/uploads', express.static(path.join(__dirname, 'frontend', 'public', 'uploads'), staticUploadOptions));

@@ -98,6 +98,11 @@ export const createEntreprise = asyncHandler(async (req, res) => {
 //@route   PUT /api/entreprises/:id
 //@access  Private/Admin
 export const updateEntreprise = asyncHandler(async (req, res) => {
+  // Un RH ne modifie que sa propre institution ; l'administrateur les modifie toutes.
+  if (!req.user.isAdmin && String(req.user.entreprise || '') !== String(req.params.id)) {
+    res.status(403);
+    throw new Error('Vous ne pouvez modifier que votre propre institution.');
+  }
   const entreprise = await Entreprise.findById(req.params.id);
 
   if (entreprise) {
