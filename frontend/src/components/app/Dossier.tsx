@@ -217,10 +217,9 @@ export function DossierSummary({ c }: { c: Candidature }) {
 
 export function docsOf(c: Candidature): [string, string | undefined][] {
   const u = candUser(c);
-  const verso = c.copieCNIVerso || u.copieCNIVerso;
   return [
-    ['CIN', c.copieCNI || u.copieCNI],
-    ...(verso ? [['CIN verso', verso] as [string, string]] : []),
+    ['CIN recto', c.copieCNI || u.copieCNI],
+    ['CIN verso', c.copieCNIVerso || u.copieCNIVerso],
     ['Relevés', c.releves], ['Diplôme', c.copieDiplomes], ['Attestations', c.attestationsTravail],
     ...(c.residence || u.residence ? [['Résidence', c.residence || u.residence] as [string, string]] : []),
   ];
