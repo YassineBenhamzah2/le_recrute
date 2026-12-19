@@ -47,12 +47,18 @@ const DOC_ERRORS: Record<number, [string, string]> = {
   404: ['Fichier introuvable', 'La pièce n’est plus sur le serveur : le candidat doit la déposer à nouveau.'],
 };
 
+const DOC_BROKEN = {
+  missing: { title: 'Fichier introuvable', detail: 'La pièce n’est plus sur le serveur : le candidat doit la déposer à nouveau.' },
+  empty: { title: 'Fichier vide ou endommagé', detail: 'Le fichier déposé ne contient pas de document lisible : demandez au candidat de le déposer à nouveau.' },
+};
+
 /** Charge la pièce (avec le jeton) et en déduit le type réel, quel que soit le nom du fichier. */
 function useDoc(url: string): DocState {
   const [state, setState] = useState<DocState>({ kind: 'loading' });
   useEffect(() => {
     let objectUrl = '';
     let alive = true;
+    if (!url) return;
     setState({ kind: 'loading' });
     fetch(fileUrl(url), { cache: 'no-store' })
       .then(async (res) => {
@@ -61,10 +67,17 @@ function useDoc(url: string): DocState {
           if (alive) setState({ kind: 'error', title, detail });
           return;
         }
-        const blob = await res.blob();
-        const ct = (blob.type || res.headers.get('content-type') || '').toLowerCase();
-        const ext = (url.split('?')[0].split('.').pop() || '').toLowerCase();
-        const type = ct.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext) ? 'image' : ct.includes('pdf') || ext === 'pdf' ? 'pdf' : 'other';
+        const raw = await res.blob();
+        // Le contenu décide du type, pas le nom : %PDF, PNG, JPEG, GIF, WEBP.
+        const head = new Uint8Array(await raw.slice(0, 12).arrayBuffer());
+        const txt = String.fromCharCode(...head);
+        const kind: 'image' | 'pdf' | 'html' | 'other' = txt.startsWith('%PDF') ? 'pdf'
+          : (head[0] === 0x89 && txt.slice(1, 4) === 'PNG') || (head[0] === 0xff && head[1] === 0xd8) || txt.startsWith('GIF8') || (txt.startsWith('RIFF') && txt.slice(8, 12) === 'WEBP') ? 'image'
+          : /^\s*</.test(txt) ? 'html' : 'other';
+        if (kind === 'html') { if (alive) setState({ kind: 'error', ...DOC_BROKEN.missing }); return; }
+        if (kind === 'pdf' && raw.size < 300) { if (alive) setState({ kind: 'error', ...DOC_BROKEN.empty }); return; }
+        const type = kind;
+        const blob = kind === 'pdf' ? new Blob([raw], { type: 'application/pdf' }) : raw;
         objectUrl = URL.createObjectURL(blob);
         if (alive) setState({ kind: 'ready', src: objectUrl, type, name: decodeURIComponent(url.split('?')[0].split('/').pop() || 'piece') });
         else URL.revokeObjectURL(objectUrl);
@@ -76,36 +89,35 @@ function useDoc(url: string): DocState {
 }
 
 export function DocViewer({ docs }: { docs: [string, string | undefined][] }) {
-  const present = docs.filter(([, v]) => !!v) as [string, string][];
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => Math.max(0, docs.findIndex(([, v]) => !!v)));
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  if (!present.length) return <p className="rounded-2xl bg-paper p-6 text-center text-sm text-mute">Aucune pièce déposée.</p>;
-  const cur = Math.min(i, present.length - 1);
-  const go = (j: number) => { const k = (j + present.length) % present.length; setI(k); tabs.current[k]?.focus(); };
-  const missing = docs.filter(([, v]) => !v).map(([l]) => l);
+  if (!docs.length) return null;
+  const cur = Math.min(i, docs.length - 1);
+  const go = (j: number) => { const k = (j + docs.length) % docs.length; setI(k); tabs.current[k]?.focus(); };
+  const [label, url] = docs[cur];
+  const pane = { label, pos: cur + 1, total: docs.length, onPrev: () => go(cur - 1), onNext: () => go(cur + 1) };
   return (
     <div>
       <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Pièces du dossier"
         onKeyDown={(e) => { if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); } if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); } }}>
-        {present.map(([l], j) => (
+        {docs.map(([l, v], j) => (
           <button key={l} ref={(el) => { tabs.current[j] = el; }} role="tab" aria-selected={cur === j} tabIndex={cur === j ? 0 : -1} onClick={() => setI(j)}
-            className={clsx('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors', cur === j ? 'bg-ink-900 text-white' : 'bg-paper-2 text-mute hover:text-ink-900')}>
-            <FileText className="size-3.5" aria-hidden /> {l}
+            className={clsx('inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors',
+              v ? (cur === j ? 'bg-ink-900 text-white' : 'bg-paper-2 text-mute hover:text-ink-900')
+                : (cur === j ? 'border border-dashed border-ink-900 text-ink-900' : 'border border-dashed border-line text-mute hover:text-ink-900'))}>
+            {v ? <FileText className="size-3.5" aria-hidden /> : <FileX className="size-3.5" aria-hidden />} {l}
+            {!v && <span className="text-xs opacity-80">· manquante</span>}
           </button>
         ))}
-        {missing.map((l) => (
-          <span key={l} className="inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm text-mute border border-dashed border-line" title="Pièce non déposée">
-            <FileX className="size-3.5" aria-hidden /> {l} <span className="text-xs">· manquante</span>
-          </span>
-        ))}
       </div>
-      <DocPane key={present[cur][1]} label={present[cur][0]} url={present[cur][1]} pos={cur + 1} total={present.length} onPrev={() => go(cur - 1)} onNext={() => go(cur + 1)} />
+      {url ? <DocPane key={url} url={url} {...pane} /> : <DocPane key={'none-' + label} url="" {...pane} />}
     </div>
   );
 }
 
 function DocPane({ label, url, pos, total, onPrev, onNext }: { label: string; url: string; pos: number; total: number; onPrev: () => void; onNext: () => void }) {
   const doc = useDoc(url);
+  const none = !url;
   const btn = 'inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold ring-1 ring-line transition-colors hover:bg-paper-2 aria-disabled:pointer-events-none aria-disabled:opacity-40';
   return (
     <div className="mt-3 min-w-0 overflow-hidden rounded-2xl ring-1 ring-line" role="tabpanel" aria-label={label}>
@@ -127,7 +139,14 @@ function DocPane({ label, url, pos, total, onPrev, onNext }: { label: string; ur
         </div>
       </div>
       <div className="grid h-[min(68vh,620px)] min-h-[320px] min-w-0 place-items-center bg-paper-2">
-        {doc.kind === 'loading' && (
+        {none && (
+          <div className="max-w-xs px-6 text-center">
+            <span className="mx-auto grid size-11 place-items-center rounded-full bg-white ring-1 ring-line"><FileX className="size-5 text-mute" aria-hidden /></span>
+            <p className="mt-3 font-semibold">Pièce non déposée</p>
+            <p className="mt-1 text-sm text-mute">Le candidat n’a pas joint « {label} » à son dossier.</p>
+          </div>
+        )}
+        {!none && doc.kind === 'loading' && (
           <div className="flex flex-col items-center gap-3 text-sm text-mute" role="status"><Loader2 className="size-6 animate-spin text-royal-600" aria-hidden /> Chargement de la pièce…</div>
         )}
         {doc.kind === 'error' && (
@@ -203,5 +222,6 @@ export function docsOf(c: Candidature): [string, string | undefined][] {
     ['CIN', c.copieCNI || u.copieCNI],
     ...(verso ? [['CIN verso', verso] as [string, string]] : []),
     ['Relevés', c.releves], ['Diplôme', c.copieDiplomes], ['Attestations', c.attestationsTravail],
+    ...(c.residence || u.residence ? [['Résidence', c.residence || u.residence] as [string, string]] : []),
   ];
 }

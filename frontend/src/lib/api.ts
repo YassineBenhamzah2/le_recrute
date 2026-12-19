@@ -88,8 +88,13 @@ export async function uploadFile(file: File): Promise<UploadResult> {
 
 export function fileUrl(u?: string | null) {
   if (!u) return '';
-  if (u.startsWith('http') || u.startsWith('data:') || u.startsWith('blob:')) return u;
-  const path = u.startsWith('/') ? u : `/${u}`;
+  if (u.startsWith('data:') || u.startsWith('blob:')) return u;
+  // Anciens dossiers : fichier rangé sur le bucket S3 de l'ancienne version, ou nom de fichier seul.
+  // Dans les deux cas la pièce est servie par /uploads.
+  const S3 = 'project-barid-bucket.s3.amazonaws.com/';
+  if (u.includes(S3)) u = `/uploads/${u.split(S3)[1] || ''}`;
+  if (u.startsWith('http')) return u;
+  const path = u.startsWith('/') ? u : u.includes('/') ? `/${u}` : `/uploads/${u}`;
   // Les pièces des candidats sont protégées côté serveur : <iframe>, <img> et les liens
   // ne peuvent pas envoyer d'en-tête, le jeton passe donc en paramètre ?t=.
   // Les médias du site (cms_…), PDF de concours et logos restent publics et s'ouvrent sans.

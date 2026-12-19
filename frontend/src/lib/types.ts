@@ -215,6 +215,7 @@ export interface Candidature {
   attestationsTravail?: string;
   copieCNI?: string;
   copieCNIVerso?: string;
+  residence?: string;
   createdAt?: string;
   updatedAt?: string;
 }
