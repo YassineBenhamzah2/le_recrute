@@ -18,9 +18,15 @@ import { sameEntreprise } from './authMiddleware.js';
  * Le jeton vient de l'en-tête Authorization, ou de ?t= / ?token= (pour <iframe>, <img> et les liens « Ouvrir »).
  */
 const deny = (res, status, message) => res.status(status).json({ message });
-// champs qui portent des pièces (comparaison exacte avec l'URL, jamais par expression régulière)
+// champs qui portent des pièces (le nom de fichier est échappé avant d'entrer dans une expression régulière)
 const CAND_FIELDS = ['releves', 'copieDiplomes', 'attestationsTravail', 'copieCNI', 'copieCNIVerso'];
 const USER_FIELDS = ['copieCNI', 'copieCNIVerso', 'residence'];
+// Une pièce peut être enregistrée « /uploads/x.pdf », « uploads/x.pdf » ou en URL complète
+// (anciens dossiers) : on reconnaît le nom de fichier en fin de valeur, nom échappé.
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const refersTo = (name) => new RegExp(`(^|/)${escapeRe(name)}$`);
+const anyField = (fields, name) => ({ $or: fields.map((f) => ({ [f]: refersTo(name) })) });
+const endsWithName = (v, name) => typeof v === 'string' && refersTo(name).test(v);
 
 export const uploadsGuard = asyncHandler(async (req, res, next) => {
   if (req.method !== 'GET' && req.method !== 'HEAD') return deny(res, 405, 'Méthode non autorisée.');
@@ -49,18 +55,20 @@ export const uploadsGuard = asyncHandler(async (req, res, next) => {
   if (user.isAdmin) return next();
   // propriétaire : préfixe u<id>_ (dev) ou segment _u<id>_ (fichiers téléversés par l'ancienne version)
   if (name.startsWith(`u${user._id}_`) || name.includes(`_u${user._id}_`)) return next();
-  if ([user.copieCNI, user.copieCNIVerso, user.residence].includes(url)) return next();
+  if ([user.copieCNI, user.copieCNIVerso, user.residence].some((v) => v === url || endsWithName(v, name))) return next();
 
-  const docs = await Candidature.find({ $or: CAND_FIELDS.map((f) => ({ [f]: url })) }).select('user entreprise');
+  // institution d'un dossier : la sienne, sinon celle du concours (dossiers plus anciens)
+  const entOf = (c) => c.entreprise || (c.offre && c.offre.entreprise);
+  const docs = await Candidature.find(anyField(CAND_FIELDS, name)).select('user entreprise offre').populate('offre', 'entreprise');
   if (docs.some((c) => String(c.user) === String(user._id))) return next();
 
   if (user.isController || user.isMaitreOuvrage) {
-    if (docs.some((c) => sameEntreprise(user, c.entreprise))) return next();
+    if (docs.some((c) => sameEntreprise(user, entOf(c)))) return next();
     // copie de CIN d'un candidat : visible si ce candidat a un dossier dans l'institution
-    const owners = await User.find({ $or: USER_FIELDS.map((f) => ({ [f]: url })) }).select('_id');
+    const owners = await User.find(anyField(USER_FIELDS, name)).select('_id');
     if (owners.length) {
-      const theirs = await Candidature.find({ user: { $in: owners.map((o) => o._id) } }).select('entreprise');
-      if (theirs.some((c) => sameEntreprise(user, c.entreprise))) return next();
+      const theirs = await Candidature.find({ user: { $in: owners.map((o) => o._id) } }).select('entreprise offre').populate('offre', 'entreprise');
+      if (theirs.some((c) => sameEntreprise(user, entOf(c)))) return next();
     }
   }
   return deny(res, 403, "Vous n'avez pas accès à ce document.");

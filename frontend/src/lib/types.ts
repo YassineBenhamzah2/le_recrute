@@ -103,6 +103,7 @@ export interface User {
   codePostale?: string;
   scoreAge?: number;
   copieCNI?: string;
+  copieCNIVerso?: string;
   residence?: string;
   isAdmin: boolean;
   isController: boolean;
@@ -212,6 +213,8 @@ export interface Candidature {
   releves?: string;
   copieDiplomes?: string;
   attestationsTravail?: string;
+  copieCNI?: string;
+  copieCNIVerso?: string;
   createdAt?: string;
   updatedAt?: string;
 }
