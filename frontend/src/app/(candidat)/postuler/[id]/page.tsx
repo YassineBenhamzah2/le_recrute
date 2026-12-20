@@ -7,6 +7,9 @@ import { AnimatePresence, motion } from 'motion/react';
 import { clsx } from 'clsx';
 import { ArrowLeft, ArrowRight, Briefcase, Check, GraduationCap, Plus, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { ProfileForm } from '@/components/app/ProfileForm';
+import { EtablissementPicker } from '@/components/app/EtablissementPicker';
+import { AUTRE, DIPLOMES, DIPLOMES_FLAT, SPECIALITES, SPECIALITES_FLAT } from '@/lib/diplomes';
+import { TYPES_DIPLOME, typeDiplomeLabel, type TypeDiplome } from '@/lib/etablissements';
 import { OrgMark } from '@/components/site/ConcoursRow';
 import { Badge, Button, Countdown, Empty, ErrorNote, Field, FileDrop, Input, Select, Spinner, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
@@ -14,16 +17,16 @@ import { useAuth } from '@/lib/auth';
 import { useApi } from '@/lib/hooks';
 import { fmtDate, isOpen } from '@/lib/format';
 import { computeScore, DEFAULT_RULES, rawNote } from '@/lib/scoring';
-import { DISPONIBILITES, METHODES, MENTIONS, NIVEAUX, SITUATIONS, SPECIALITES, type Candidature, type Experience, type Offre, type User } from '@/lib/types';
+import { DISPONIBILITES, METHODES, MENTIONS, NIVEAUX, SITUATIONS, type Candidature, type Experience, type Offre, type User } from '@/lib/types';
 
 interface Draft {
-  niveauEtude: string; specialite: string; diplome: string; mention: string; dateObtention: string; etablissement: string; methodeNotation: string;
+  niveauEtude: string; specialite: string; diplome: string; mention: string; dateObtention: string; typeDiplome: TypeDiplome | ''; etablissement: string; methodeNotation: string;
   annee1: string; annee2: string; annee3: string; semestre1: string; semestre2: string; semestre3: string; semestre4: string; semestre5: string; semestre6: string; moyenneOFFPT: string;
   releves: string; copieDiplomes: string;
   situationActuelle: string; disponibilite: string; experiences: Experience[]; attestationsTravail: string;
 }
 const EMPTY: Draft = {
-  niveauEtude: '', specialite: '', diplome: '', mention: '', dateObtention: '', etablissement: '', methodeNotation: 'Annees',
+  niveauEtude: '', specialite: '', diplome: '', mention: '', dateObtention: '', typeDiplome: '', etablissement: '', methodeNotation: 'Annees',
   annee1: '', annee2: '', annee3: '', semestre1: '', semestre2: '', semestre3: '', semestre4: '', semestre5: '', semestre6: '', moyenneOFFPT: '',
   releves: '', copieDiplomes: '', situationActuelle: '', disponibilite: '', experiences: [], attestationsTravail: '',
 };
@@ -36,7 +39,10 @@ const STEPS = [
 
 function gradeFields(d: Draft): [keyof Draft, string][] {
   if (d.niveauEtude === 'Bac+3 PRO') return [['semestre5', 'Semestre 5'], ['semestre6', 'Semestre 6']];
-  if (d.niveauEtude === 'Bac+5') return [['semestre5', 'Dernière année · 1er semestre'], ['semestre6', 'Dernière année · 2nd semestre']];
+  // Bac et Bac+1 : une moyenne générale. Au-delà de Bac+3 : la dernière année (le serveur
+  // retient la moyenne des semestres 5 et 6 pour ces niveaux).
+  if (d.niveauEtude === 'Bac' || d.niveauEtude === 'Bac+1') return [['moyenneOFFPT', 'Moyenne générale']];
+  if (!['Bac+2', 'Bac+3'].includes(d.niveauEtude)) return [['semestre5', 'Dernière année · 1er semestre'], ['semestre6', 'Dernière année · 2nd semestre']];
   const three = d.niveauEtude === 'Bac+3';
   if (d.methodeNotation === 'Annees') return three ? [['annee1', '1re année'], ['annee2', '2e année'], ['annee3', '3e année']] : [['annee1', '1re année'], ['annee2', '2e année']];
   if (d.methodeNotation === 'Semestres') return (three ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4]).map((i) => [`semestre${i}` as keyof Draft, `Semestre ${i}`]);
@@ -55,6 +61,7 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
   const [d, setD] = useState<Draft>(EMPTY);
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [certify, setCertify] = useState(false);
+  const [autre, setAutre] = useState({ diplome: false, specialite: false });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<ApiError | null>(null);
   const key = `meritia-draft-${id}-${user?._id}`;
@@ -64,7 +71,7 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'smooth' }); }, [step]);
 
   const payloadNotes = useMemo(() => ({
-    niveauEtude: d.niveauEtude, methodeNotation: ['Bac+5', 'Bac+3 PRO'].includes(d.niveauEtude) ? 'Semestres' : d.methodeNotation,
+    niveauEtude: d.niveauEtude, methodeNotation: ['Bac', 'Bac+1'].includes(d.niveauEtude) ? 'Moyenne générale (OFPPT)' : ['Bac+2', 'Bac+3'].includes(d.niveauEtude) ? d.methodeNotation : 'Semestres',
     annee1: num(d.annee1), annee2: num(d.annee2), annee3: num(d.annee3), semestre1: num(d.semestre1), semestre2: num(d.semestre2), semestre3: num(d.semestre3),
     semestre4: num(d.semestre4), semestre5: num(d.semestre5), semestre6: num(d.semestre6), moyenneOFFPT: num(d.moyenneOFFPT), mention: d.mention, experiences: d.experiences,
   }), [d]);
@@ -80,7 +87,7 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
   const validate = (s: number) => {
     const e: Record<string, string> = {};
     if (s === 1) {
-      for (const [k, m] of [['niveauEtude', 'Choisissez votre niveau'], ['specialite', 'Choisissez votre spécialité'], ['diplome', 'Indiquez l’intitulé du diplôme'], ['mention', 'Choisissez la mention'], ['dateObtention', 'Indiquez la date d’obtention'], ['etablissement', 'Indiquez l’établissement']] as const)
+      for (const [k, m] of [['niveauEtude', 'Choisissez votre niveau'], ['specialite', 'Choisissez votre spécialité'], ['diplome', 'Indiquez l’intitulé du diplôme'], ['mention', 'Choisissez la mention'], ['dateObtention', 'Indiquez la date d’obtention'], ['typeDiplome', 'Choisissez le type de diplôme'], ['etablissement', 'Indiquez l’établissement']] as const)
         if (!d[k]) e[k] = m;
       for (const [k] of gradeFields(d)) { const v = num(d[k] as string); if (d[k] === '' || v < 0 || v > 20) e[k] = 'Note entre 0 et 20'; }
       if (!d.releves) e.releves = 'Déposez vos relevés de notes';
@@ -106,7 +113,7 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
     try {
       const c = await api.post<Candidature>('/api/candidatures', {
         offre: o._id, poste: o.titre, ...payloadNotes,
-        specialite: d.specialite, diplome: d.diplome, dateObtention: d.dateObtention, etablissement: d.etablissement,
+        specialite: d.specialite, diplome: d.diplome, dateObtention: d.dateObtention, typeDiplome: d.typeDiplome, etablissement: d.etablissement,
         situationActuelle: d.situationActuelle, disponibilite: d.disponibilite,
         experiences: d.experiences.map((x) => ({ ...x, dateFin: x.enPoste ? "Aujourd'hui" : x.dateFin })),
         releves: d.releves, copieDiplomes: d.copieDiplomes, attestationsTravail: d.attestationsTravail || undefined,
@@ -150,9 +157,44 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
                   <div><h2 className="font-display text-2xl font-semibold">Votre diplôme et vos notes</h2><p className="mt-1 text-sm text-mute">Saisissez les notes telles qu’elles figurent sur vos relevés : la commission les vérifie.</p></div>
                   <div className="grid gap-5 md:grid-cols-2">
                     <Field label="Niveau d’études" required error={errs.niveauEtude} className="md:col-span-2"><Select {...inp('niveauEtude')}><option value="">Choisir…</option>{NIVEAUX.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}</Select></Field>
-                    <Field label="Spécialité" required error={errs.specialite}><Select {...inp('specialite')}><option value="">Choisir…</option>{SPECIALITES.map((s) => <option key={s}>{s}</option>)}</Select></Field>
-                    <Field label="Intitulé du diplôme" required error={errs.diplome}><Input {...inp('diplome')} placeholder="Licence en sciences économiques" /></Field>
-                    <Field label="Établissement" required error={errs.etablissement}><Input {...inp('etablissement')} placeholder="FSJES Agdal" /></Field>
+                    {([['diplome', 'Intitulé du diplôme', DIPLOMES.map((g) => ({ g: g.niveau, items: g.items })), DIPLOMES_FLAT, 'Autre diplôme…', 'Intitulé exact du diplôme'],
+                      ['specialite', 'Spécialité', SPECIALITES.map((g) => ({ g: g.domaine, items: g.items })), SPECIALITES_FLAT, 'Autre spécialité…', 'Votre spécialité']] as const).map(([k, label, groups, flat, autreLabel, ph]) => {
+                      const free = autre[k] || (!!d[k] && !(flat as readonly string[]).includes(d[k]));
+                      return (
+                        <Field key={k} label={label} required error={errs[k]} htmlFor={k}>
+                          <Select id={k} invalid={!!errs[k]} value={free ? AUTRE : d[k]}
+                            onChange={(e) => { const v = e.target.value; setAutre((a) => ({ ...a, [k]: v === AUTRE })); set(k, v === AUTRE ? '' : v); }}>
+                            <option value="">Choisir…</option>
+                            {groups.map((g) => <optgroup key={g.g} label={g.g}>{g.items.map((x) => <option key={x} value={x}>{x}</option>)}</optgroup>)}
+                            <option value={AUTRE}>{autreLabel}</option>
+                          </Select>
+                          {free && <Input aria-label={`${label} (saisie libre)`} className="mt-2" value={d[k]} invalid={!!errs[k]} onChange={(e) => set(k, e.target.value)} placeholder={ph} autoFocus={autre[k]} />}
+                        </Field>
+                      );
+                    })}
+                    <fieldset className="md:col-span-2">
+                      <legend className="text-sm font-medium text-ink-800">Type de diplôme <span className="text-royal-600" aria-hidden>*</span></legend>
+                      <div className="mt-1.5 grid gap-2 sm:grid-cols-3" role="radiogroup">
+                        {TYPES_DIPLOME.map((t) => {
+                          const on = d.typeDiplome === t.value;
+                          return (
+                            <label key={t.value} className={clsx('flex cursor-pointer flex-col gap-0.5 rounded-xl px-4 py-3 ring-1 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-royal-500', on ? 'bg-royal-50 ring-royal-500' : errs.typeDiplome ? 'ring-bad' : 'ring-line hover:ring-royal-200')}>
+                              <input type="radio" name="typeDiplome" value={t.value} checked={on} className="sr-only"
+                                onChange={() => { setD((x) => ({ ...x, typeDiplome: t.value, etablissement: x.typeDiplome === t.value ? x.etablissement : '' })); setErrs((e) => ({ ...e, typeDiplome: '', etablissement: '' })); }} />
+                              <span className="flex items-center gap-2 text-sm font-semibold text-ink-900">
+                                <span className={clsx('grid size-4 place-items-center rounded-full ring-1', on ? 'bg-royal-600 ring-royal-600' : 'ring-line')}>{on && <span className="size-1.5 rounded-full bg-white" />}</span>{t.label}
+                              </span>
+                              <span className="pl-6 text-[0.8rem] leading-snug text-mute">{t.hint}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {errs.typeDiplome && <p className="mt-1.5 text-[0.82rem] text-bad" role="alert">{errs.typeDiplome}</p>}
+                    </fieldset>
+                    <Field label="Établissement" required error={errs.etablissement} htmlFor="etablissement" className="md:col-span-2"
+                      hint={d.typeDiplome === 'Etatique' ? 'Universités, facultés et écoles publiques marocaines' : d.typeDiplome === 'Reconnu' ? 'Universités et écoles privées reconnues par l’État' : d.typeDiplome === 'Prive' ? 'Établissement privé non reconnu par l’État' : undefined}>
+                      <EtablissementPicker key={d.typeDiplome} id="etablissement" type={d.typeDiplome} value={d.etablissement} invalid={!!errs.etablissement} onChange={(v) => set('etablissement', v)} />
+                    </Field>
                     <Field label="Date d’obtention" required error={errs.dateObtention}><Input type="date" {...inp('dateObtention')} /></Field>
                     <Field label="Mention" required error={errs.mention}><Select {...inp('mention')}><option value="">Choisir…</option>{MENTIONS.map((m) => <option key={m} value={m}>{m.replace('Tres', 'Très')}</option>)}</Select></Field>
                     {['Bac+2', 'Bac+3'].includes(d.niveauEtude) && (
@@ -164,7 +206,7 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
                       <div className="flex items-baseline justify-between"><p className="font-medium">Notes sur 20</p><p className="text-sm text-mute tnum">Moyenne retenue : <span className="font-semibold text-ink-900">{rawNote(payloadNotes).toFixed(2).replace('.', ',')}</span></p></div>
                       <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-3">
                         {gradeFields(d).map(([k, l]) => (
-                          <Field key={k} label={l} error={errs[k]}><Input inputMode="decimal" {...inp(k)} placeholder="14,25" className="tnum" /></Field>
+                          <Field key={k} label={l} error={errs[k]}><Input inputMode="decimal" {...inp(k)} placeholder="ex. 14,25" className="tnum" /></Field>
                         ))}
                       </div>
                     </div>
@@ -219,7 +261,8 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
                   <dl className="divide-y divide-line rounded-2xl ring-1 ring-line">
                     {[
                       ['Candidat', `${profile.data?.civilite || ''} ${profile.data?.prenom} ${profile.data?.nom} · CIN ${profile.data?.cni}`],
-                      ['Formation', `${d.niveauEtude} · ${d.diplome} · ${d.etablissement}`],
+                      ['Formation', `${d.niveauEtude} · ${d.diplome}`],
+                      ['Établissement', `${d.etablissement} · ${typeDiplomeLabel(d.typeDiplome)}`],
                       ['Mention et moyenne', `${d.mention.replace('Tres', 'Très')} · ${rawNote(payloadNotes).toFixed(2).replace('.', ',')} / 20`],
                       ['Situation', `${d.situationActuelle} · disponibilité ${d.disponibilite === 'Immediate' ? 'immédiate' : d.disponibilite.toLowerCase()}`],
                       ['Expériences', d.experiences.length ? d.experiences.map((x) => `${x.fonctionOccupee} (${x.entreprise})`).join(' · ') : 'Aucune'],

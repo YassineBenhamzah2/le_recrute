@@ -10,6 +10,7 @@ import { Badge, Button, Empty, Spinner } from '@/components/ui';
 import { LogoMark } from '@/components/Logo';
 import { useApi } from '@/lib/hooks';
 import { fileUrl } from '@/lib/api';
+import { typeDiplomeLabel } from '@/lib/etablissements';
 import { fmtDate } from '@/lib/format';
 import { MANQUE_LABEL, MOTIF_LABEL, PHASE_LABEL, PHASE_TONE, phaseOf, steps } from '@/lib/status';
 import type { Candidature, Entreprise, Offre, User } from '@/lib/types';
@@ -85,7 +86,7 @@ function CandidatureDetail({ params }: { params: Promise<{ id: string }> }) {
         <section className="rounded-[28px] bg-white p-6 ring-1 ring-line md:p-8">
           <h2 className="font-display text-xl font-semibold">Contenu du dossier</h2>
           <dl className="mt-5 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-            {[['Niveau', c.niveauEtude], ['Spécialité', c.specialite], ['Diplôme', c.diplome], ['Mention', c.mention?.replace('Tres', 'Très')], ['Établissement', c.etablissement], ['Obtention', fmtDate(c.dateObtention)], ['Situation', c.situationActuelle], ['Disponibilité', c.disponibilite === 'Immediate' ? 'Immédiate' : c.disponibilite]].map(([t, v]) => (
+            {[['Niveau', c.niveauEtude], ['Spécialité', c.specialite], ['Diplôme', c.diplome], ['Mention', c.mention?.replace('Tres', 'Très')], ['Établissement', c.typeDiplome ? `${c.etablissement} · ${typeDiplomeLabel(c.typeDiplome)}` : c.etablissement], ['Obtention', fmtDate(c.dateObtention)], ['Situation', c.situationActuelle], ['Disponibilité', c.disponibilite === 'Immediate' ? 'Immédiate' : c.disponibilite]].map(([t, v]) => (
               <div key={t}><dt className="text-mute">{t}</dt><dd className="font-medium">{v || '—'}</dd></div>
             ))}
           </dl>

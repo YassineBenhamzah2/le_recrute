@@ -86,7 +86,7 @@ export function Simulator({ offres = [] }: { offres?: Offre[] }) {
           <label className="block">
             <span className="text-sm text-mist">Niveau d'études</span>
             <select value={niveau} onChange={(e) => setNiveau(e.target.value)} className="mt-2 h-12 w-full appearance-none rounded-xl border border-white/15 bg-white/[.06] px-4 text-white outline-none focus:border-royal-300">
-              {NIVEAUX.map((n) => <option key={n.value} value={n.value} className="text-ink-900">{n.value.replace('+', ' +')}</option>)}
+              {NIVEAUX.map((n) => <option key={n.value} value={n.value} className="text-ink-900">{n.short}</option>)}
             </select>
           </label>
           <label className="block">

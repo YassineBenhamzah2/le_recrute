@@ -202,7 +202,8 @@ export function computeScore(c: NotesInput, dateNaissance: string | undefined, r
     const max = n(rules.diplome.poidsMax) || 20;
     const niv = (c.niveauEtude || '').toLowerCase();
     let pts = 0;
-    if (niv.includes('bac+5') || niv.includes('master') || niv.includes('ingénieur')) pts = max;
+    if (niv.includes('doctorat') || niv.includes('phd')) pts = rules.diplome.pointsParNiveau?.doctorat !== undefined ? Math.min(n(rules.diplome.pointsParNiveau.doctorat), max) : max;
+    else if (niv.includes('bac+5') || niv.includes('master') || niv.includes('ingénieur')) pts = max;
     else if (niv.includes('bac+3') || niv.includes('licence')) pts = r2(max * 0.75);
     else if (niv.includes('bac+2') || niv.includes('dut') || niv.includes('bts') || niv.includes('ofppt')) pts = r2(max * 0.5);
     lines.push({ key: 'diplome', label: 'Diplôme', points: pts, max, detail: c.niveauEtude || '—', actif: true });

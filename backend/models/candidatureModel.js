@@ -31,6 +31,11 @@ const candidatureSchema = mongoose.Schema(
       type: String,
       required: true,
     },
+    // Statut de l'établissement : Etatique, Reconnu (privé reconnu par l'État) ou Prive.
+    typeDiplome: {
+      type: String,
+      enum: ['Etatique', 'Reconnu', 'Prive'],
+    },
     methodeNotation: {
       type: String,
       default: 'Annees',

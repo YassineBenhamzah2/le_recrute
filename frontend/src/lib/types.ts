@@ -59,7 +59,7 @@ export interface ScoringRules {
     pointsParMoisAutre: number;
     maxMois: number;
   };
-  diplome: { actif: boolean; poidsMax: number; pointsParNiveau: { bac2: number; bac3: number; bac5: number } };
+  diplome: { actif: boolean; poidsMax: number; pointsParNiveau: { bac2: number; bac3: number; bac5: number; doctorat?: number } };
 }
 
 export type StatutOffre = 'En cours' | 'Clôturé';
@@ -116,32 +116,22 @@ export interface SessionUser extends User {
   token: string;
 }
 
-export type NiveauEtude = 'Bac+2' | 'Bac+3' | 'Bac+3 PRO' | 'Bac+5';
-export const NIVEAUX: { value: NiveauEtude; label: string }[] = [
-  { value: 'Bac+2', label: 'Bac +2 — DUT, BTS, DTS OFPPT, DEUG' },
-  { value: 'Bac+3', label: 'Bac +3 — Licence fondamentale' },
-  { value: 'Bac+3 PRO', label: 'Bac +3 PRO — Licence professionnelle' },
-  { value: 'Bac+5', label: "Bac +5 — Master, ingénieur d'État" },
+// La valeur enregistrée est lue telle quelle par le moteur de score du serveur
+// (mots-clés bac+2, bac+3, licence, bac+5, master, doctorat) : ne pas la renommer.
+export type NiveauEtude = 'Bac' | 'Bac+1' | 'Bac+2' | 'Bac+3' | 'Bac+3 PRO' | 'Bac+4 (Licence 4 ans / Maîtrise)' | 'Bac+5' | 'Bac+6 (Master+ / Mastère spécialisé)' | 'Bac+7 (Doctorat en médecine / pharmacie)' | 'Bac+8 (Doctorat)';
+export const NIVEAUX: { value: NiveauEtude; label: string; short: string }[] = [
+  { value: 'Bac', short: 'Bac', label: 'Bac — Baccalauréat' },
+  { value: 'Bac+1', short: 'Bac +1', label: 'Bac +1 — Qualification professionnelle' },
+  { value: 'Bac+2', short: 'Bac +2', label: 'Bac +2 — DEUG, DUT, BTS, DTS OFPPT' },
+  { value: 'Bac+3', short: 'Bac +3', label: 'Bac +3 — Licence fondamentale' },
+  { value: 'Bac+3 PRO', short: 'Bac +3 PRO', label: 'Bac +3 PRO — Licence professionnelle' },
+  { value: 'Bac+4 (Licence 4 ans / Maîtrise)', short: 'Bac +4', label: 'Bac +4 — Maîtrise, licence 4 ans' },
+  { value: 'Bac+5', short: 'Bac +5', label: "Bac +5 — Master, ingénieur d'État" },
+  { value: 'Bac+6 (Master+ / Mastère spécialisé)', short: 'Bac +6', label: 'Bac +6 — Mastère spécialisé, expertise comptable' },
+  { value: 'Bac+7 (Doctorat en médecine / pharmacie)', short: 'Bac +7', label: 'Bac +7 — Doctorat en médecine, pharmacie' },
+  { value: 'Bac+8 (Doctorat)', short: 'Bac +8', label: 'Bac +8 — Doctorat (PhD)' },
 ];
-
-export const SPECIALITES = [
-  "Gestion d'Entreprises",
-  'Economie',
-  'Banque',
-  'Finance',
-  'Comptabilité',
-  'Audit',
-  'Contrôle de Gestion',
-  'Commerce',
-  'Marketing',
-  'Relations clientèle',
-  'Assurance',
-  'Communication',
-  'Administration des Affaires',
-  'Administration des Entreprises',
-  'Informatique de Gestion ou assimilé',
-  'Autre',
-];
+export const niveauShort = (v?: string) => NIVEAUX.find((n) => n.value === v)?.short || v || '';
 
 export const MENTIONS = ['Passable', 'Assez Bien', 'Bien', 'Tres Bien'] as const;
 export const METHODES = [
@@ -180,6 +170,7 @@ export interface Candidature {
   mention: string;
   dateObtention: string;
   etablissement: string;
+  typeDiplome?: 'Etatique' | 'Reconnu' | 'Prive';
   methodeNotation: string;
   annee1?: number;
   annee2?: number;

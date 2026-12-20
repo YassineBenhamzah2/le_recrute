@@ -4,6 +4,7 @@ import { clsx } from 'clsx';
 import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, FileWarning, FileX, Loader2 } from 'lucide-react';
 import { Badge } from '@/components/ui';
 import { fileUrl } from '@/lib/api';
+import { typeDiplomeLabel } from '@/lib/etablissements';
 import { fmtDate } from '@/lib/format';
 import { MANQUE_LABEL, MOTIF_LABEL, PHASE_LABEL, PHASE_TONE, phaseOf } from '@/lib/status';
 import type { Candidature, User } from '@/lib/types';
@@ -191,7 +192,11 @@ export function DossierSummary({ c }: { c: Candidature }) {
       <div className="rounded-2xl bg-white p-5 ring-1 ring-line">
         <p className="text-sm font-semibold">Formation</p>
         <p className="mt-1 text-sm">{c.niveauEtude} · {c.diplome} · {c.specialite}</p>
-        <p className="text-sm text-mute">{c.etablissement} · {fmtDate(c.dateObtention)} · mention {c.mention?.replace('Tres', 'Très')}</p>
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-mute">
+          <span>{c.etablissement}</span>
+          {c.typeDiplome && <Badge tone={c.typeDiplome === 'Prive' ? 'signal' : c.typeDiplome === 'Reconnu' ? 'royal' : 'ok'}>{c.typeDiplome === 'Prive' ? 'Privé · non reconnu par l’État' : typeDiplomeLabel(c.typeDiplome)}</Badge>}
+        </p>
+        <p className="text-sm text-mute">Obtenu le {fmtDate(c.dateObtention)} · mention {c.mention?.replace('Tres', 'Très')}</p>
         {notes.length > 0 && <p className="mt-3 flex flex-wrap gap-1.5">{notes.map(([l, v]) => <span key={l as string} className="rounded-lg bg-paper px-2 py-1 text-xs tnum"><span className="text-mute">{l}</span> <span className="font-semibold">{String(v).replace('.', ',')}</span></span>)}</p>}
       </div>
       <div className="rounded-2xl bg-white p-5 ring-1 ring-line">

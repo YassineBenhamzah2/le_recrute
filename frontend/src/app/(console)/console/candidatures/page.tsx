@@ -1,17 +1,27 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { clsx } from 'clsx';
-import { ArrowDown, ArrowUp, Download, FileStack, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, Download, FileStack, Search, X } from 'lucide-react';
 import { PageHead } from '@/components/app/ConsoleShell';
 import { candOffreTitle, candUser, DocViewer, docsOf, DossierSummary } from '@/components/app/Dossier';
 import { Badge, Button, Drawer, Empty, ErrorNote, Field, Segmented, Select, Skeleton, useToast } from '@/components/ui';
 import { api, ApiError } from '@/lib/api';
 import { idOf, useScope } from '@/lib/console';
+import { typeDiplomeLabel } from '@/lib/etablissements';
 import { fmtDate } from '@/lib/format';
-import { MANQUES, MOTIFS, type Candidature } from '@/lib/types';
+import { MANQUES, MOTIFS, niveauShort, type Candidature } from '@/lib/types';
 import { MANQUE_LABEL, MOTIF_LABEL, PHASE_LABEL, PHASE_TONE, phaseOf, type Phase } from '@/lib/status';
 
 type Sort = 'score' | 'date';
+type Filters = { niveauEtude: string; diplome: string; specialite: string; typeDiplome: string };
+const NO_FILTERS: Filters = { niveauEtude: '', diplome: '', specialite: '', typeDiplome: '' };
+const FILTERS: { k: keyof Filters; l: string; all: string }[] = [
+  { k: 'niveauEtude', l: 'Niveau', all: 'Tous les niveaux' },
+  { k: 'diplome', l: 'Diplôme', all: 'Tous les diplômes' },
+  { k: 'specialite', l: 'Spécialité', all: 'Toutes les spécialités' },
+  { k: 'typeDiplome', l: 'Type de diplôme', all: 'Tous les types' },
+];
+const shortDiplome = (v?: string) => (v || '').split(' — ')[0];
 
 export default function CandidaturesPage() {
   const { cands, myOffres } = useScope();
@@ -19,12 +29,13 @@ export default function CandidaturesPage() {
   const [q, setQ] = useState('');
   const [offre, setOffre] = useState('');
   const [phase, setPhase] = useState<'all' | Phase>('all');
+  const [f, setF] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>('score');
   const [asc, setAsc] = useState(false);
   const [sel, setSel] = useState<Candidature | null>(null);
   const [page, setPage] = useState(0);
   useEffect(() => { const v = new URLSearchParams(window.location.search).get('offre'); if (v) setOffre(v); }, []);
-  useEffect(() => setPage(0), [q, offre, phase]);
+  useEffect(() => setPage(0), [q, offre, phase, f]);
 
   const all = cands.data || [];
   const counts = useMemo(() => {
@@ -32,20 +43,31 @@ export default function CandidaturesPage() {
     for (const c of all) if (!offre || idOf(c.offre) === offre) { m.all++; const p = phaseOf(c); m[p] = (m[p] || 0) + 1; }
     return m;
   }, [all, offre]);
+  // Options proposées : seulement les valeurs présentes dans les dossiers du concours choisi.
+  const options = useMemo(() => {
+    const m = Object.fromEntries(FILTERS.map(({ k }) => [k, new Map<string, number>()])) as Record<keyof Filters, Map<string, number>>;
+    for (const c of all) {
+      if (offre && idOf(c.offre) !== offre) continue;
+      for (const { k } of FILTERS) { const v = c[k]; if (v) m[k].set(v, (m[k].get(v) || 0) + 1); }
+    }
+    return m;
+  }, [all, offre]);
+  const nbFilters = Object.values(f).filter(Boolean).length;
   const list = useMemo(() => {
     const s = q.trim().toLowerCase();
     return all
       .filter((c) => !offre || idOf(c.offre) === offre)
+      .filter((c) => FILTERS.every(({ k }) => !f[k] || c[k] === f[k]))
       .filter((c) => phase === 'all' || phaseOf(c) === phase)
-      .filter((c) => { if (!s) return true; const u = candUser(c); return `${u.prenom} ${u.nom} ${u.cni} ${c.numeroDossier} ${u.email}`.toLowerCase().includes(s); })
+      .filter((c) => { if (!s) return true; const u = candUser(c); return `${u.prenom} ${u.nom} ${u.cni} ${c.numeroDossier} ${u.email} ${c.etablissement || ''}`.toLowerCase().includes(s); })
       .sort((a, b) => { const d = sort === 'score' ? (a.scoreTotal || 0) - (b.scoreTotal || 0) : +new Date(a.createdAt || 0) - +new Date(b.createdAt || 0); return asc ? d : -d; });
-  }, [all, q, offre, phase, sort, asc]);
+  }, [all, q, offre, phase, f, sort, asc]);
   const PER = 25;
   const rows = list.slice(page * PER, page * PER + PER);
 
   const exportCsv = () => {
-    const head = ['Rang', 'N° dossier', 'Civilité', 'Prénom', 'Nom', 'CIN', 'Email', 'Téléphone', 'Ville', 'Concours', 'Niveau', 'Score', 'Contrôle 1', 'Conformité', 'Contrôle 2', 'Éligibilité', 'Motif', 'Pièce manquante', 'Déposé le'];
-    const lines = list.map((c, i) => { const u = candUser(c); return [i + 1, c.numeroDossier, u.civilite, u.prenom, u.nom, u.cni, u.email, u.phone, u.ville, candOffreTitle(c), c.niveauEtude, c.scoreTotal, c.controle1, c.conforme, c.controle2, c.eligibilite, c.motif, c.dossier, fmtDate(c.createdAt, true)]; });
+    const head = ['Rang', 'N° dossier', 'Civilité', 'Prénom', 'Nom', 'CIN', 'Email', 'Téléphone', 'Ville', 'Concours', 'Niveau', 'Diplôme', 'Spécialité', 'Type de diplôme', 'Établissement', 'Score', 'Contrôle 1', 'Conformité', 'Contrôle 2', 'Éligibilité', 'Motif', 'Pièce manquante', 'Déposé le'];
+    const lines = list.map((c, i) => { const u = candUser(c); return [i + 1, c.numeroDossier, u.civilite, u.prenom, u.nom, u.cni, u.email, u.phone, u.ville, candOffreTitle(c), c.niveauEtude, c.diplome, c.specialite, typeDiplomeLabel(c.typeDiplome), c.etablissement, c.scoreTotal, c.controle1, c.conforme, c.controle2, c.eligibilite, c.motif, c.dossier, fmtDate(c.createdAt, true)]; });
     const csv = [head, ...lines].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -70,7 +92,7 @@ export default function CandidaturesPage() {
           <label className="relative">
             <span className="sr-only">Rechercher</span>
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-mute" aria-hidden />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, CIN, n° de dossier…" className="field h-10 min-h-0 w-64 rounded-full py-0 pl-10 text-sm" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, CIN, dossier, établissement…" className="field h-10 min-h-0 w-72 rounded-full py-0 pl-10 text-sm" />
           </label>
           <select aria-label="Concours" value={offre} onChange={(e) => setOffre(e.target.value)} className="field h-10 min-h-0 w-auto max-w-72 rounded-full py-0 text-sm">
             <option value="">Tous les concours</option>
@@ -78,16 +100,26 @@ export default function CandidaturesPage() {
           </select>
         </div>
       </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par formation">
+        {FILTERS.map(({ k, l, all: tous }) => (
+          <select key={k} aria-label={l} value={f[k]} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))}
+            className={clsx('field h-9 min-h-0 w-auto max-w-64 rounded-full py-0 text-sm', f[k] && 'border-royal-500 bg-royal-50 font-medium text-royal-700')}>
+            <option value="">{tous}</option>
+            {[...options[k]].sort((a, b) => b[1] - a[1]).map(([v, n]) => <option key={v} value={v}>{k === 'typeDiplome' ? typeDiplomeLabel(v) : k === 'niveauEtude' ? niveauShort(v) : k === 'diplome' ? shortDiplome(v) : v} ({n})</option>)}
+          </select>
+        ))}
+        {nbFilters > 0 && <button type="button" onClick={() => setF(NO_FILTERS)} className="inline-flex h-9 items-center gap-1 rounded-full px-3 text-sm font-medium text-royal-700 hover:bg-royal-50"><X className="size-3.5" aria-hidden /> Effacer les filtres</button>}
+      </div>
       <ErrorNote error={cands.error} onRetry={cands.reload} />
 
       <div className="mt-5 overflow-hidden rounded-[24px] bg-white ring-1 ring-line">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
+          <table className="w-full min-w-[980px] text-sm">
             <thead className="border-b border-line bg-paper/60">
-              <tr><Th className="w-14">Rang</Th><Th>Candidat</Th><Th>Concours</Th><Th k="score" className="text-right">Score</Th><Th>Étape</Th><Th k="date">Déposé</Th></tr>
+              <tr><Th className="w-14">Rang</Th><Th>Candidat</Th><Th>Concours</Th><Th>Formation</Th><Th k="score" className="text-right">Score</Th><Th>Étape</Th><Th k="date">Déposé</Th></tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {cands.loading && Array.from({ length: 6 }).map((_, i) => <tr key={i}><td colSpan={6} className="px-4 py-3"><Skeleton className="h-8" /></td></tr>)}
+              {cands.loading && Array.from({ length: 6 }).map((_, i) => <tr key={i}><td colSpan={7} className="px-4 py-3"><Skeleton className="h-8" /></td></tr>)}
               {rows.map((c, i) => {
                 const u = candUser(c); const ph = phaseOf(c);
                 return (
@@ -95,6 +127,7 @@ export default function CandidaturesPage() {
                     <td className="px-4 py-3 font-semibold text-mute tnum">{sort === 'score' && !asc ? page * PER + i + 1 : '—'}</td>
                     <td className="px-4 py-3"><span className="block font-medium">{u.prenom} {u.nom}</span><span className="font-mono text-xs text-mute">{c.numeroDossier}</span></td>
                     <td className="max-w-64 truncate px-4 py-3 text-mute">{candOffreTitle(c)}</td>
+                    <td className="max-w-56 px-4 py-3"><span className="block truncate">{shortDiplome(c.diplome) || '—'}</span>{c.typeDiplome && <span className={clsx('text-xs', c.typeDiplome === 'Prive' ? 'font-medium text-[#8a5600]' : 'text-mute')}>{c.typeDiplome === 'Prive' ? 'Privé non reconnu' : typeDiplomeLabel(c.typeDiplome)}</span>}</td>
                     <td className="px-4 py-3 text-right font-display text-base font-semibold tnum">{(c.scoreTotal ?? 0).toFixed(2).replace('.', ',')}</td>
                     <td className="px-4 py-3"><Badge tone={PHASE_TONE[ph]} dot>{PHASE_LABEL[ph]}</Badge></td>
                     <td className="px-4 py-3 text-mute tnum">{fmtDate(c.createdAt)}</td>
@@ -104,7 +137,7 @@ export default function CandidaturesPage() {
             </tbody>
           </table>
         </div>
-        {!cands.loading && !list.length && <Empty icon={FileStack} title="Aucune candidature ici">{q || offre || phase !== 'all' ? 'Changez de filtre ou effacez la recherche.' : 'Les dossiers apparaîtront dès le premier dépôt.'}</Empty>}
+        {!cands.loading && !list.length && <Empty icon={FileStack} title="Aucune candidature ici">{q || offre || nbFilters || phase !== 'all' ? 'Changez de filtre ou effacez la recherche.' : 'Les dossiers apparaîtront dès le premier dépôt.'}</Empty>}
         {list.length > PER && (
           <div className="flex items-center justify-between border-t border-line px-4 py-3 text-sm">
             <span className="text-mute tnum">{page * PER + 1}–{Math.min(list.length, page * PER + PER)} sur {list.length}</span>
