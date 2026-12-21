@@ -8,7 +8,7 @@ import { clsx } from 'clsx';
 import { ArrowLeft, ArrowRight, Briefcase, Check, GraduationCap, Plus, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { ProfileForm } from '@/components/app/ProfileForm';
 import { EtablissementPicker } from '@/components/app/EtablissementPicker';
-import { AUTRE, DIPLOMES, DIPLOMES_FLAT, SPECIALITES, SPECIALITES_FLAT } from '@/lib/diplomes';
+import { AUTRE, DIPLOMES_FLAT, SPECIALITES, diplomesPour, SPECIALITES_FLAT } from '@/lib/diplomes';
 import { TYPES_DIPLOME, typeDiplomeLabel, type TypeDiplome } from '@/lib/etablissements';
 import { OrgMark } from '@/components/site/ConcoursRow';
 import { Badge, Button, Countdown, Empty, ErrorNote, Field, FileDrop, Input, Select, Spinner, useToast } from '@/components/ui';
@@ -156,8 +156,8 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
                 <div className="space-y-8">
                   <div><h2 className="font-display text-2xl font-semibold">Votre diplôme et vos notes</h2><p className="mt-1 text-sm text-mute">Saisissez les notes telles qu’elles figurent sur vos relevés : la commission les vérifie.</p></div>
                   <div className="grid gap-5 md:grid-cols-2">
-                    <Field label="Niveau d’études" required error={errs.niveauEtude} className="md:col-span-2"><Select {...inp('niveauEtude')}><option value="">Choisir…</option>{NIVEAUX.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}</Select></Field>
-                    {([['diplome', 'Intitulé du diplôme', DIPLOMES.map((g) => ({ g: g.niveau, items: g.items })), DIPLOMES_FLAT, 'Autre diplôme…', 'Intitulé exact du diplôme'],
+                    <Field label="Niveau d’études" required error={errs.niveauEtude} className="md:col-span-2"><Select {...inp('niveauEtude')} onChange={(e) => { const v = e.target.value; setD((x) => ({ ...x, niveauEtude: v, diplome: DIPLOMES_FLAT.includes(x.diplome) && !diplomesPour(v).some((g) => g.items.includes(x.diplome)) ? '' : x.diplome, etablissement: (x.niveauEtude === 'Bac') !== (v === 'Bac') ? '' : x.etablissement })); setErrs((x) => ({ ...x, niveauEtude: '' })); }}><option value="">Choisir…</option>{NIVEAUX.map((n) => <option key={n.value} value={n.value}>{n.label}</option>)}</Select></Field>
+                    {([['diplome', 'Intitulé du diplôme', diplomesPour(d.niveauEtude).map((g) => ({ g: g.niveau, items: g.items })), DIPLOMES_FLAT, 'Autre diplôme…', 'Intitulé exact du diplôme'],
                       ['specialite', 'Spécialité', SPECIALITES.map((g) => ({ g: g.domaine, items: g.items })), SPECIALITES_FLAT, 'Autre spécialité…', 'Votre spécialité']] as const).map(([k, label, groups, flat, autreLabel, ph]) => {
                       const free = autre[k] || (!!d[k] && !(flat as readonly string[]).includes(d[k]));
                       return (
@@ -192,8 +192,8 @@ function PostulerPage({ params }: { params: Promise<{ id: string }> }) {
                       {errs.typeDiplome && <p className="mt-1.5 text-[0.82rem] text-bad" role="alert">{errs.typeDiplome}</p>}
                     </fieldset>
                     <Field label="Établissement" required error={errs.etablissement} htmlFor="etablissement" className="md:col-span-2"
-                      hint={d.typeDiplome === 'Etatique' ? 'Universités, facultés et écoles publiques marocaines' : d.typeDiplome === 'Reconnu' ? 'Universités et écoles privées reconnues par l’État' : d.typeDiplome === 'Prive' ? 'Établissement privé non reconnu par l’État' : undefined}>
-                      <EtablissementPicker key={d.typeDiplome} id="etablissement" type={d.typeDiplome} value={d.etablissement} invalid={!!errs.etablissement} onChange={(v) => set('etablissement', v)} />
+                      hint={d.niveauEtude === 'Bac' ? 'Lycée où vous avez obtenu le baccalauréat' : d.typeDiplome === 'Etatique' ? 'Universités, facultés et écoles publiques marocaines' : d.typeDiplome === 'Reconnu' ? 'Universités et écoles privées reconnues par l’État' : d.typeDiplome === 'Prive' ? 'Établissement privé non reconnu par l’État' : undefined}>
+                      <EtablissementPicker key={`${d.typeDiplome}-${d.niveauEtude === 'Bac'}`} id="etablissement" type={d.typeDiplome} lycee={d.niveauEtude === 'Bac'} value={d.etablissement} invalid={!!errs.etablissement} onChange={(v) => set('etablissement', v)} />
                     </Field>
                     <Field label="Date d’obtention" required error={errs.dateObtention}><Input type="date" {...inp('dateObtention')} /></Field>
                     <Field label="Mention" required error={errs.mention}><Select {...inp('mention')}><option value="">Choisir…</option>{MENTIONS.map((m) => <option key={m} value={m}>{m.replace('Tres', 'Très')}</option>)}</Select></Field>

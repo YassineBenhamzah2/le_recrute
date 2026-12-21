@@ -103,3 +103,17 @@ export const SPECIALITES: { domaine: string; items: string[] }[] = [
 export const DIPLOMES_FLAT = DIPLOMES.flatMap((g) => g.items);
 export const SPECIALITES_FLAT = SPECIALITES.flatMap((g) => g.items);
 export const AUTRE = '__autre__';
+
+/**
+ * Diplômes proposés pour un niveau d'études (valeur de NIVEAUX) : seul le groupe
+ * du niveau choisi s'affiche, pour qu'un « Bac +2 » ne puisse pas déclarer un Master.
+ * Bac +3 et Bac +3 PRO se partagent le groupe « Bac +3 ».
+ */
+export function diplomesPour(niveau: string): { niveau: string; items: string[] }[] {
+  if (!niveau) return DIPLOMES;
+  if (niveau === 'Bac+3 PRO') return [{ niveau: 'Bac +3 PRO', items: ['Licence professionnelle', 'Bachelor'] }];
+  if (niveau === 'Bac+3') return [{ niveau: 'Bac +3', items: DIPLOMES.find((g) => g.niveau === 'Bac +3')!.items.filter((x) => x !== 'Licence professionnelle') }];
+  const m = niveau.match(/^Bac(?:\+(\d))?/);
+  const g = m && DIPLOMES.find((x) => x.niveau === (m[1] ? `Bac +${m[1]}` : 'Bac'));
+  return g ? [g] : DIPLOMES;
+}

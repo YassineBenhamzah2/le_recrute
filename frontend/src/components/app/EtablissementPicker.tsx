@@ -14,10 +14,12 @@ const MAX = 60;
  * avec une saisie libre en dernier recours ; Privé → saisie libre.
  * Le parent le remonte (key={type}) quand le type change.
  */
-export function EtablissementPicker({ type, value, onChange, invalid, id }: {
+export function EtablissementPicker({ type, value, onChange, invalid, id, lycee }: {
   type: TypeDiplome | ''; value: string; onChange: (v: string) => void; invalid?: boolean; id?: string;
+  /** Baccalauréat : obtenu dans un lycée, absent des listes de l'enseignement supérieur. */
+  lycee?: boolean;
 }) {
-  const list = type && type !== 'Prive' ? ETABLISSEMENTS[type] : null;
+  const list = type && type !== 'Prive' && !lycee ? ETABLISSEMENTS[type] : null;
   const known = useMemo(() => (list ? list.find((e) => etablissementValue(e) === value) : undefined), [list, value]);
   const [manual, setManual] = useState(false);
   const [open, setOpen] = useState(false);
@@ -62,7 +64,7 @@ export function EtablissementPicker({ type, value, onChange, invalid, id }: {
     return (
       <div className="space-y-1.5">
         <Input id={id} value={value} invalid={invalid} onChange={(e) => onChange(e.target.value)}
-          placeholder={type === 'Prive' ? 'Nom de l’établissement privé' : 'Nom complet de l’établissement'} />
+          placeholder={lycee ? 'Nom du lycée et ville' : type === 'Prive' ? 'Nom de l’établissement privé' : 'Nom complet de l’établissement'} />
         {list && (
           <button type="button" onClick={() => { setManual(false); onChange(''); setTimeout(() => input.current?.focus()); }}
             className="text-[0.82rem] font-medium text-royal-700 hover:underline">
